@@ -46,7 +46,13 @@ test.describe('ABRUZZO smoke', () => {
 
   // --- Katalog ---
   test('kategori sayfası yüklenir', async ({ page }) => {
-    const res = await page.goto('/kategori/ust-giyim/');
+    // Data-independent: derive a real category URL from the nav rather than
+    // hardcoding a slug. seed_demo categories (CI) differ from the live DB,
+    // where /kategori/ust-giyim/ exists but seed_demo has flat categories.
+    await page.goto('/');
+    const href = await page.locator('a[href*="/kategori/"]').first().getAttribute('href');
+    expect(href, 'navigasyonda en az bir kategori linki bulunmalı').toBeTruthy();
+    const res = await page.goto(href!);
     expect(res?.status()).toBe(200);
     await expect(page.locator('body')).toBeVisible();
   });
