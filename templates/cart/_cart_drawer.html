@@ -1,0 +1,17 @@
+{# Always present in the DOM (included from base.html); toggled via $store.ui.cart #}
+<div x-data x-cloak class="fixed inset-0 z-[80]" x-show="$store.ui.cart"
+     @cart-open.window="$store.ui.cart = true">
+  <div class="overlay absolute inset-0 bg-ink/40" @click="$store.ui.cart = false"
+       x-show="$store.ui.cart" x-transition.opacity></div>
+  <aside class="panel absolute right-0 top-0 h-full w-[90%] max-w-md bg-cream flex flex-col"
+         x-show="$store.ui.cart"
+         x-transition:enter-start="translate-x-full" x-transition:leave-end="translate-x-full">
+    <div class="flex items-center justify-between px-6 h-[68px] border-b border-line shrink-0">
+      <span class="label">Sepetim</span>
+      <button @click="$store.ui.cart = false" aria-label="Kapat" class="p-1">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    {% include "cart/_cart_contents.html" %}
+  </aside>
+</div>

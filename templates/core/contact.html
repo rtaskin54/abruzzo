@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}İletişim · Abruzzo{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 sm:px-6 py-20">
+  <div class="label text-clay mb-3">İletişim</div>
+  <h1 class="font-display text-5xl sm:text-6xl mb-12">Bize Ulaşın</h1>
+  <div class="grid md:grid-cols-2 gap-12 lg:gap-20">
+    <div class="space-y-7">
+      <div>
+        <div class="label text-ink mb-1.5">E-posta</div>
+        <a href="mailto:info@abruzzo.com" class="text-ink-soft link-underline">info@abruzzo.com</a>
+      </div>
+      <div>
+        <div class="label text-ink mb-1.5">Telefon</div>
+        <p class="text-ink-soft">0850 000 00 00</p>
+      </div>
+      <div>
+        <div class="label text-ink mb-1.5">Çalışma Saatleri</div>
+        <p class="text-ink-soft">Hafta içi 09:00 – 18:00</p>
+      </div>
+      <div>
+        <div class="label text-ink mb-1.5">Sosyal</div>
+        <div class="flex gap-4 text-ink-soft">
+          <a href="#" class="link-underline">Instagram</a>
+          <a href="#" class="link-underline">Pinterest</a>
+        </div>
+      </div>
+    </div>
+    {% include "core/_contact_form.html" %}
+  </div>
+</div>
+{% endblock %}

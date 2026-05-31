@@ -1,0 +1,45 @@
+{
+  "total": 3,
+  "pages": 1,
+  "products": [
+    {
+      "id": 1096724492,
+      "name": "Ekru 2'li Set Pamuklu Bebek Tişört Kısa Kollu Rahat Kalıp 0-3 Yaş",
+      "url": "/abruzzo/ekru-2-li-set-pamuklu-bebek-tisort-p-1096724492?boutiqueId=61&merchantId=1196260",
+      "price": 314.1,
+      "originalPrice": 349,
+      "images": [
+        "https://cdn.dsmcdn.com/mnresize/400/-/ty1820/prod/QC_PREP/20260204/13/aaa/1_org_zoom.jpg",
+        "https://cdn.dsmcdn.com/mnresize/400/-/ty1818/prod/QC_PREP/20260204/13/bbb/1_org_zoom.jpg"
+      ],
+      "category": "Bebek Tişört",
+      "brand": "Abruzzo",
+      "stock": 20,
+      "isOneSize": false,
+      "variantValue": "0-3 Yaş"
+    },
+    {
+      "id": 1107955549,
+      "name": "Kadın V Yaka Saten Bluz",
+      "url": "/abruzzo/kadin-v-yaka-saten-bluz-p-1107955549",
+      "price": 399.9,
+      "originalPrice": 499.9,
+      "images": [
+        "https://cdn.dsmcdn.com/mnresize/400/-/ty2/prod/b/1_org_zoom.jpg"
+      ],
+      "category": "Bluz",
+      "brand": "Abruzzo",
+      "stock": 8,
+      "isOneSize": false,
+      "variantValue": "38"
+    },
+    {
+      "id": 0,
+      "name": "",
+      "url": "",
+      "price": null,
+      "images": [],
+      "category": null
+    }
+  ]
+}

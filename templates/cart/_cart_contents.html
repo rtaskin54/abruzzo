@@ -1,0 +1,65 @@
+{% load catalog_extras thumbnail %}
+{% if request.htmx %}
+  {# Keep the header badge in sync on htmx cart actions #}
+  <span id="cart-count" hx-swap-oob="true"
+        class="absolute -top-1 -right-1 bg-ink text-cream text-[0.6rem] leading-none w-4 h-4 rounded-full items-center justify-center {% if cart|length %}flex{% else %}hidden{% endif %}">{% if cart|length %}{{ cart|length }}{% endif %}</span>
+{% endif %}
+<div id="cart-contents" class="flex-1 flex flex-col min-h-0">
+  {% if cart|length %}
+    <div class="flex-1 overflow-y-auto px-6 divide-y divide-line">
+      {% for item in cart %}
+      <div class="py-5 flex gap-4">
+        <a href="{{ item.product.get_absolute_url }}" class="block w-20 h-28 bg-[#efece5] shrink-0 overflow-hidden">
+          {% if item.product.primary_image %}<img src="{% thumbnail item.product.primary_image 'thumb' %}" width="120" height="160" alt="{{ item.product.title }}" class="w-full h-full object-cover" loading="lazy">{% endif %}
+        </a>
+        <div class="flex-1 min-w-0">
+          <div class="flex justify-between gap-2">
+            <a href="{{ item.product.get_absolute_url }}" class="text-sm leading-snug pr-2 hover:text-clay transition">{{ item.product.title }}</a>
+            <form hx-post="{% url 'cart:remove' %}" hx-target="#cart-contents" hx-swap="outerHTML">
+              <input type="hidden" name="variant_id" value="{{ item.variant.id }}">
+              <button class="text-ink-soft hover:text-clay" aria-label="Kaldır">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 6l12 12M18 6 6 18"/></svg>
+              </button>
+            </form>
+          </div>
+          <div class="mt-1 text-ink-soft text-xs">
+            {% if item.variant.size %}Beden: {{ item.variant.size }}{% endif %}{% if item.variant.color %} · {{ item.variant.color }}{% endif %}
+          </div>
+          <div class="flex items-center justify-between mt-3">
+            <div class="flex items-center border border-line">
+              <form hx-post="{% url 'cart:update' %}" hx-target="#cart-contents" hx-swap="outerHTML">
+                <input type="hidden" name="variant_id" value="{{ item.variant.id }}">
+                <input type="hidden" name="quantity" value="{{ item.quantity|add:'-1' }}">
+                <button class="px-2.5 py-1 hover:text-clay leading-none" aria-label="Azalt">−</button>
+              </form>
+              <span class="px-2 text-sm tabular-nums select-none">{{ item.quantity }}</span>
+              <form hx-post="{% url 'cart:update' %}" hx-target="#cart-contents" hx-swap="outerHTML">
+                <input type="hidden" name="variant_id" value="{{ item.variant.id }}">
+                <input type="hidden" name="quantity" value="{{ item.quantity|add:'1' }}">
+                <button class="px-2.5 py-1 hover:text-clay leading-none" aria-label="Arttır">+</button>
+              </form>
+            </div>
+            <span class="text-sm">{{ item.line_total|tl }}</span>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="border-t border-line p-6 space-y-4 shrink-0">
+      <div class="flex justify-between items-baseline">
+        <span class="label">Ara Toplam</span>
+        <span class="text-xl font-display">{{ cart.total|tl }}</span>
+      </div>
+      <p class="text-xs text-ink-soft leading-relaxed">Kargo, ödeme adımında hesaplanır. Online ödeme yakında aktif olacak.</p>
+      <a href="{% url 'cart:detail' %}" class="btn btn-outline w-full">Sepeti Görüntüle</a>
+      <button class="btn btn-dark w-full" disabled>Ödeme · Yakında</button>
+    </div>
+  {% else %}
+    <div class="flex-1 flex flex-col items-center justify-center text-center px-8 py-20">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" class="text-ink-soft mb-5"><path d="M6 8h12l-1 12H7L6 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+      <p class="font-display text-2xl mb-2">Sepetiniz boş</p>
+      <p class="text-sm text-ink-soft mb-6">Beğendiğiniz parçaları keşfedin.</p>
+      <a href="{% url 'catalog:product_list' %}" class="btn btn-dark">Alışverişe Başla</a>
+    </div>
+  {% endif %}
+</div>

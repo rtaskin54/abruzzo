@@ -1,0 +1,12 @@
+[flake8]
+max-line-length = 120
+extend-ignore =
+    # E203: whitespace before ':' — false positive for Black-style slice notation
+    E203
+exclude =
+    migrations,
+    __pycache__,
+    venv,
+    .git,
+    node_modules,
+    .env
