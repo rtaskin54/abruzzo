@@ -43,6 +43,7 @@ class Order(models.Model):
     )
     subtotal = models.DecimalField("Ara toplam", max_digits=10, decimal_places=2, default=0)
     shipping_cost = models.DecimalField("Kargo", max_digits=10, decimal_places=2, default=0)
+    cod_fee = models.DecimalField("Kapıda ödeme farkı", max_digits=10, decimal_places=2, default=0)
     total = models.DecimalField("Toplam", max_digits=10, decimal_places=2, default=0)
     # --- teslimat adresi anlık görüntüsü (snapshot) ---
     full_name = models.CharField("Ad Soyad", max_length=200)
