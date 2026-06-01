@@ -13,6 +13,7 @@ urlpatterns = [
     path("robots.txt", core_views.robots, name="robots"),
     path("", include("core.urls")),
     path("sepet/", include("cart.urls")),
+    path("hesap/", include("accounts.urls")),
     path("", include("catalog.urls")),
 ]
 
