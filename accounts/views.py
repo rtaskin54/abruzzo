@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from .forms import AddressForm, RegistrationForm
@@ -36,6 +37,10 @@ def address_list(request):
 @login_required
 def address_create(request):
     next_url = request.GET.get("next")
+    if next_url and not url_has_allowed_host_and_scheme(
+        next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        next_url = None
     if request.method == "POST":
         form = AddressForm(request.POST)
         if form.is_valid():
