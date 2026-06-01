@@ -225,7 +225,7 @@
     {% if messages %}
     <div class="max-w-8xl mx-auto px-4 sm:px-6 lg:px-10 pt-6" role="status" aria-live="polite">
       {% for message in messages %}
-      <div class="border-l-2 px-4 py-3 text-sm mb-2 {% if message.tags == 'error' %}border-clay text-clay bg-clay/5{% else %}border-ink text-ink bg-cream{% endif %}">
+      <div class="border-l-2 px-4 py-3 text-sm mb-2 {% if 'error' in message.tags %}border-clay text-clay bg-clay/5{% else %}border-ink text-ink bg-cream{% endif %}">
         {{ message }}
       </div>
       {% endfor %}
