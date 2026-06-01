@@ -28,6 +28,22 @@ class OrderNumberTests(TestCase):
         self.assertTrue(o1.order_number)
         self.assertNotEqual(o1.order_number, o2.order_number)
 
+    def test_order_number_not_overwritten_on_update(self):
+        order = Order.objects.create(user=self.user, payment_method=Order.PaymentMethod.HAVALE,
+                                     full_name="A", phone="1", email="a@b.com",
+                                     line1="x", district="d", city="c")
+        original = order.order_number
+        order.note = "güncellendi"
+        order.save()
+        order.refresh_from_db()
+        self.assertEqual(order.order_number, original)
+
+    def test_status_defaults_to_pending(self):
+        order = Order.objects.create(user=self.user, payment_method=Order.PaymentMethod.HAVALE,
+                                     full_name="A", phone="1", email="a@b.com",
+                                     line1="x", district="d", city="c")
+        self.assertEqual(order.status, Order.Status.PENDING)
+
 
 class OrderItemTests(TestCase):
     def setUp(self):

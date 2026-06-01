@@ -2,7 +2,7 @@ import random
 import string
 
 from django.conf import settings
-from django.db import models
+from django.db import IntegrityError, models, transaction
 from django.urls import reverse
 from django.utils import timezone
 
@@ -66,23 +66,29 @@ class Order(models.Model):
         return self.order_number
 
     def save(self, *args, **kwargs):
-        if not self.order_number:
-            self.order_number = self._generate_unique_number()
-        super().save(*args, **kwargs)
-
-    @staticmethod
-    def _generate_unique_number():
-        while True:
-            num = generate_order_number()
-            if not Order.objects.filter(order_number=num).exists():
-                return num
+        if self.order_number:
+            return super().save(*args, **kwargs)
+        # Generate a unique number, relying on the DB unique constraint to catch
+        # the rare race where two concurrent inserts pick the same value. Each
+        # attempt is its own savepoint so a clash doesn't poison an outer
+        # transaction (checkout runs inside transaction.atomic()).
+        for _ in range(5):
+            self.order_number = generate_order_number()
+            try:
+                with transaction.atomic():
+                    return super().save(*args, **kwargs)
+            except IntegrityError:
+                self.order_number = ""
+        raise IntegrityError("Benzersiz sipariş numarası üretilemedi.")
 
     def get_absolute_url(self):
         return reverse("orders:order_detail", kwargs={"order_number": self.order_number})
 
 
 class OrderItem(models.Model):
-    order = models.ForeignKey(Order, related_name="items", on_delete=models.CASCADE)
+    order = models.ForeignKey(
+        Order, verbose_name="Sipariş", related_name="items", on_delete=models.CASCADE
+    )
     variant = models.ForeignKey(
         "catalog.ProductVariant",
         verbose_name="Varyant",
