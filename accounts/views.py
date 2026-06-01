@@ -1,8 +1,11 @@
+from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
-from .forms import RegistrationForm
+from .forms import AddressForm, RegistrationForm
+from .models import Address
 
 
 def register(request):
@@ -22,3 +25,50 @@ def register(request):
 @login_required
 def dashboard(request):
     return render(request, "accounts/dashboard.html")
+
+
+@login_required
+def address_list(request):
+    addresses = request.user.addresses.all()
+    return render(request, "accounts/address_list.html", {"addresses": addresses})
+
+
+@login_required
+def address_create(request):
+    next_url = request.GET.get("next")
+    if request.method == "POST":
+        form = AddressForm(request.POST)
+        if form.is_valid():
+            address = form.save(commit=False)
+            address.user = request.user
+            address.save()
+            messages.success(request, "Adres eklendi.")
+            return redirect(next_url or "accounts:address_list")
+    else:
+        form = AddressForm()
+    return render(request, "accounts/address_form.html",
+                  {"form": form, "title": "Yeni Adres", "next": next_url})
+
+
+@login_required
+def address_edit(request, pk):
+    address = get_object_or_404(Address, pk=pk, user=request.user)
+    if request.method == "POST":
+        form = AddressForm(request.POST, instance=address)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Adres güncellendi.")
+            return redirect("accounts:address_list")
+    else:
+        form = AddressForm(instance=address)
+    return render(request, "accounts/address_form.html",
+                  {"form": form, "title": "Adresi Düzenle", "next": None})
+
+
+@login_required
+@require_POST
+def address_delete(request, pk):
+    address = get_object_or_404(Address, pk=pk, user=request.user)
+    address.delete()
+    messages.success(request, "Adres silindi.")
+    return redirect("accounts:address_list")
