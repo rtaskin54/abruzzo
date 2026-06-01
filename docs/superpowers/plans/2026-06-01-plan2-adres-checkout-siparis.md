@@ -2007,3 +2007,5 @@ git commit -m "test(e2e): end-to-end checkout flow (register, address, order)"
 - `OutOfStockError.lines` is a list of `UnavailableLine(title, requested, available)` — view reads `line.title/requested/available`; test reads `lines[0].title`. ✓
 - URL names: `orders:checkout`, `orders:confirmation`, `orders:order_list`, `orders:order_detail`; `accounts:address_list/address_create/address_edit/address_delete` — consistent across urls, views, templates, tests. ✓
 - `shipping_for(subtotal)` returns `Decimal`; settings store floats converted via `Decimal(str(...))`. ✓
+
+> **Revizyon R1 (2026-06-01):** kapida odeme farki + e-posta loglama. Bkz. 2026-06-01-plan2-R1-kapida-email.md
