@@ -4,6 +4,8 @@ from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 
+from .models import Address
+
 User = get_user_model()
 
 
@@ -50,3 +52,22 @@ class RegistrationForm(forms.Form):
             first_name=data["first_name"],
             last_name=data["last_name"],
         )
+
+
+class AddressForm(forms.ModelForm):
+    class Meta:
+        model = Address
+        fields = [
+            "title", "full_name", "phone", "line1", "line2",
+            "district", "city", "postal_code", "is_default",
+        ]
+        widgets = {
+            "title": forms.TextInput(attrs={"class": "field", "placeholder": "Ev, İş…"}),
+            "full_name": forms.TextInput(attrs={"class": "field"}),
+            "phone": forms.TextInput(attrs={"class": "field"}),
+            "line1": forms.TextInput(attrs={"class": "field"}),
+            "line2": forms.TextInput(attrs={"class": "field"}),
+            "district": forms.TextInput(attrs={"class": "field"}),
+            "city": forms.TextInput(attrs={"class": "field"}),
+            "postal_code": forms.TextInput(attrs={"class": "field"}),
+        }

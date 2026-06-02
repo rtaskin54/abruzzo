@@ -1,7 +1,7 @@
 # Faz 2 · Dilim 1 — Üyelik & Checkout (Tasarım Dökümanı)
 
 **Tarih:** 2026-06-01
-**Durum:** Onaylandı (brainstorming)
+**Durum:** Onaylandı (brainstorming) · 2026-06-01 revize: kapıda ödeme farkı, checkout'tan adres ekleme linki, e-posta hata log'u
 **Kapsam:** Üyelik (hesap) + Sipariş/Checkout, **üyelik zorunlu** (misafir checkout yok). Gerçek kart ödemesi (iyzico/PayTR) bu dilimde **yok** — Faz 2 Dilim 2'ye bırakıldı.
 
 ---
@@ -13,9 +13,9 @@ ABRUZZO mağazasına üye girişi gerektiren, uçtan uca çalışan bir sipariş
 ### Kapsam içi
 - E-posta + şifre ile kayıt/giriş/çıkış (e-posta doğrulama **yok**), şifre sıfırlama (e-posta linki)
 - "Hesabım" paneli, adres defteri (çoklu adres CRUD), sipariş geçmişi
-- Tek sayfa (2 kolon) checkout, üyelik kapısı (`@login_required`)
+- Tek sayfa (2 kolon) checkout, üyelik kapısı (`@login_required`); checkout içinden "+ Yeni adres ekle" linkiyle adres ekleme
 - `Order` / `OrderItem` modelleri (snapshot'lı), atomik stok düşme
-- Ödeme yöntemleri: Havale/EFT + Kapıda ödeme (`payment_method` ileride karta genişler)
+- Ödeme yöntemleri: Havale/EFT + Kapıda ödeme (kapıda ödemede yapılandırılabilir hizmet farkı; `payment_method` ileride karta genişler)
 - Sipariş onay sayfası + onay e-postası (geliştirmede konsol backend)
 - Favori senkronu: misafir=localStorage / üye=DB + giriş-anı merge
 
@@ -64,12 +64,14 @@ ABRUZZO mağazasına üye girişi gerektiren, uçtan uca çalışan bir sipariş
 - `order_number` — benzersiz, okunabilir (örn. `AB-20260601-XXXX`)
 - `status` — choices: `pending` (Ödeme bekleniyor), `confirmed` (Onaylandı), `shipped` (Kargoda), `delivered` (Teslim edildi), `cancelled` (İptal)
 - `payment_method` — choices: `havale`, `kapida` (ileride `card` eklenir)
-- `subtotal`, `shipping_cost`, `total` (DecimalField)
+- `subtotal`, `shipping_cost`, `cod_fee` (kapıda ödeme farkı), `total` (DecimalField)
 - **Adres snapshot'ı:** `full_name`, `phone`, `line1`, `line2`, `district`, `city`, `postal_code`, `email`
 - `note` (opsiyonel müşteri notu)
 - `created_at`, `updated_at`
 
 **Sipariş durumu ↔ ödeme:** Havale seçilirse `status=pending`; Kapıda seçilirse `status=confirmed`.
+
+**Kapıda ödeme farkı:** Kapıda seçilirse `cod_fee = settings.COD_FEE` (varsayılan 29.90 TL), `total`'a eklenir; Havale'de `cod_fee = 0`.
 
 ### `orders.OrderItem`
 - `order` → FK(Order, CASCADE)
@@ -91,8 +93,8 @@ ABRUZZO mağazasına üye girişi gerektiren, uçtan uca çalışan bir sipariş
 1. Sepette ürün varken kullanıcı "Siparişi Tamamla" der.
 2. **Üyelik kapısı:** giriş yoksa → `/hesap/giris/?next=/sepet/odeme/`; giriş sonrası checkout'a döner.
 3. **Checkout sayfası** (tek sayfa, 2 kolon):
-   - Sol: kayıtlı adres seç / yeni adres ekle · ödeme yöntemi (Havale / Kapıda) · sipariş notu (ops.)
-   - Sağ (sabit): kalemler · ara toplam · kargo · **TOPLAM**
+   - Sol: kayıtlı adres seç (RadioSelect) · "+ Yeni adres ekle" linki (adres formuna gider, kaydınca `?next` ile checkout'a döner) · ödeme yöntemi (Havale / Kapıda) · sipariş notu (ops.)
+   - Sağ (sabit): kalemler · ara toplam · kargo · kapıda ödeme farkı (kapıda seçiliyse) · **TOPLAM** (ödeme yöntemine göre Alpine ile canlı güncellenir; sunucu otoritedir)
 4. "Siparişi Tamamla" → **atomik transaction**:
    1. Sepet boş mu / adres geçerli mi kontrol
    2. Her kalem stoğu `select_for_update` ile kilitle
@@ -130,6 +132,8 @@ ABRUZZO mağazasına üye girişi gerektiren, uçtan uca çalışan bir sipariş
 - `LOGIN_URL = /hesap/giris/`, `LOGIN_REDIRECT_URL`, `LOGOUT_REDIRECT_URL`
 - `EMAIL_BACKEND`: `DEBUG` ise `console`, değilse SMTP (env'den) · `DEFAULT_FROM_EMAIL`
 - Kargo: `SHIPPING_FLAT_FEE = 49.90`, `FREE_SHIPPING_THRESHOLD = 750.00` (eşik üstü ücretsiz) — settings'te yapılandırılabilir
+- Kapıda ödeme farkı: `COD_FEE = 29.90` (env'den `COD_FEE`) — kapıda ödemede toplama eklenir
+- Onay e-postası: gönderim hatası `fail_silently` ile yutulmaz; `logging` ile loglanır, sipariş akışı bozulmaz
 - Havale banka bilgisi: settings/env'de sabit (IBAN, hesap adı)
 - Header: giriş durumuna göre "Giriş" ↔ "Hesabım" + çıkış linki; mevcut `base.html`/tasarım sistemi takip edilir
 - Kayıt sonrası otomatik giriş
@@ -144,6 +148,7 @@ ABRUZZO mağazasına üye girişi gerektiren, uçtan uca çalışan bir sipariş
 - Eşzamanlı sipariş → `select_for_update` kilidi stoğu eksiye düşürmez
 - Sipariş oluşturma kısmen başarısız olursa → transaction rollback (her şey ya hep ya hiç)
 - Başka kullanıcının sipariş/adres detayına erişim → 404 (sahiplik kontrolü)
+- Onay e-postası gönderilemezse → hata loglanır, sipariş yine de başarılı sayılır (e-posta kritik yol değil)
 
 ---
 

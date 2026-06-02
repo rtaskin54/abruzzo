@@ -58,7 +58,7 @@
         <div class="flex justify-between items-baseline py-4">
           <span class="label">Toplam</span><span class="font-display text-2xl">{{ cart.total|tl }}</span>
         </div>
-        <button class="btn btn-dark w-full" disabled>Ödemeye Geç · Yakında</button>
+        <a href="{% url 'orders:checkout' %}" class="btn btn-dark w-full">Ödemeye Geç</a>
         <a href="{% url 'catalog:product_list' %}" class="block text-center label link-underline mt-5">Alışverişe Devam Et</a>
       </div>
     </aside>

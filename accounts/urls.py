@@ -19,6 +19,11 @@ urlpatterns = [
     ),
     path("cikis/", auth_views.LogoutView.as_view(), name="logout"),
     path("", views.dashboard, name="dashboard"),
+    # --- adres defteri ---
+    path("adreslerim/", views.address_list, name="address_list"),
+    path("adres/ekle/", views.address_create, name="address_create"),
+    path("adres/<int:pk>/duzenle/", views.address_edit, name="address_edit"),
+    path("adres/<int:pk>/sil/", views.address_delete, name="address_delete"),
     # --- şifre sıfırlama (genel) ---
     path(
         "sifre-sifirla/",
