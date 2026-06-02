@@ -4,6 +4,7 @@ from django.utils.html import format_html
 from .models import (
     Category,
     Color,
+    Favorite,
     Product,
     ProductAttribute,
     ProductImage,
@@ -102,3 +103,11 @@ class ProductVariantAdmin(admin.ModelAdmin):
     list_filter = ("is_active", "size", "color")
     search_fields = ("product__title", "barcode")
     autocomplete_fields = ("product", "size", "color")
+
+
+@admin.register(Favorite)
+class FavoriteAdmin(admin.ModelAdmin):
+    list_display = ("user", "product", "created_at")
+    search_fields = ("user__email", "user__username", "product__title")
+    autocomplete_fields = ("user", "product")
+    date_hierarchy = "created_at"

@@ -1,10 +1,15 @@
+import json
+
+from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import F, Q
 from django.db.models.functions import Abs
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
+from django.views.decorators.http import require_POST
 
 from .filters import ProductFilter
-from .models import Category, Color, Product, Size
+from .models import Category, Color, Favorite, Product, Size
 
 # slug -> (order_by field, human label)
 SORT_OPTIONS = {
@@ -140,7 +145,20 @@ def search(request):
 
 
 def favorites(request):
-    return render(request, "catalog/favorites.html")
+    # Members: DB is the source of truth → render the grid server-side.
+    # Guests: keep the localStorage-driven client fetch (favorites_list).
+    if request.user.is_authenticated:
+        products = list(
+            _base_qs()
+            .filter(favorited_by__user=request.user)
+            .order_by("-favorited_by__created_at")
+        )
+        return render(
+            request,
+            "catalog/favorites.html",
+            {"server_rendered": True, "products": products},
+        )
+    return render(request, "catalog/favorites.html", {"server_rendered": False})
 
 
 def favorites_list(request):
@@ -151,3 +169,44 @@ def favorites_list(request):
     order = {pid: n for n, pid in enumerate(ids)}
     products.sort(key=lambda p: order.get(p.id, 10**9))
     return render(request, "catalog/_favorites_grid.html", {"products": products})
+
+
+@require_POST
+@login_required
+def favorite_toggle(request):
+    """Toggle a member's favourite for a product. Returns the new state + count."""
+    product_id = request.POST.get("product_id")
+    if not (product_id and str(product_id).isdigit()):
+        return JsonResponse({"error": "invalid product_id"}, status=400)
+    if not Product.objects.filter(id=product_id).exists():
+        return JsonResponse({"error": "product not found"}, status=400)
+
+    fav = Favorite.objects.filter(user=request.user, product_id=product_id).first()
+    if fav:
+        fav.delete()
+        favorited = False
+    else:
+        Favorite.objects.create(user=request.user, product_id=product_id)
+        favorited = True
+    count = request.user.favorites.count()
+    return JsonResponse({"favorited": favorited, "count": count})
+
+
+@require_POST
+@login_required
+def favorite_sync(request):
+    """One-shot merge of localStorage favourite ids into the account on login.
+    Invalid/non-existent ids are silently skipped; conflicts are ignored."""
+    try:
+        payload = json.loads(request.body or "{}")
+    except json.JSONDecodeError:
+        return JsonResponse({"error": "invalid json"}, status=400)
+
+    raw_ids = payload.get("ids", [])
+    ids = {int(i) for i in raw_ids if str(i).isdigit()}
+    valid_ids = Product.objects.filter(id__in=ids).values_list("id", flat=True)
+    Favorite.objects.bulk_create(
+        [Favorite(user=request.user, product_id=pid) for pid in valid_ids],
+        ignore_conflicts=True,
+    )
+    return JsonResponse({"count": request.user.favorites.count()})

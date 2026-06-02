@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 from django.urls import reverse
 from django.utils.text import slugify
@@ -272,3 +273,25 @@ class ProductAttribute(models.Model):
 
     def __str__(self):
         return f"{self.name}: {self.value}"
+
+
+class Favorite(models.Model):
+    """A member's saved product. Guests keep favourites in localStorage; once
+    logged in the DB is the source of truth (see favori sync endpoints)."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, related_name="favorites", on_delete=models.CASCADE
+    )
+    product = models.ForeignKey(
+        Product, related_name="favorited_by", on_delete=models.CASCADE
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Favori"
+        verbose_name_plural = "Favoriler"
+        ordering = ["-created_at"]
+        unique_together = [("user", "product")]
+
+    def __str__(self):
+        return f"{self.user} ♥ {self.product}"
