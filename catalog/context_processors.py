@@ -1,3 +1,16 @@
+def user_favorites(request):
+    """Expose the logged-in user's favourite product ids so the Alpine fav store
+    can be seeded from the DB (members) instead of localStorage. Empty for guests."""
+    if not request.user.is_authenticated:
+        return {"user_fav_ids": []}
+    from .models import Favorite
+
+    ids = list(
+        Favorite.objects.filter(user=request.user).values_list("product_id", flat=True)
+    )
+    return {"user_fav_ids": ids}
+
+
 def navigation(request):
     """Top-level categories for the header nav, each with its live sub-categories.
 

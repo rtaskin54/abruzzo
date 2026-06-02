@@ -13,6 +13,10 @@
       <h2 class="font-display text-lg mb-1">Adreslerim</h2>
       <p class="text-ink-soft text-sm">Teslimat adreslerini yönet.</p>
     </a>
+    <a href="{% url 'catalog:favorites' %}" class="border border-line rounded-lg p-5 hover:border-clay transition">
+      <h2 class="font-display text-lg mb-1">Favorilerim</h2>
+      <p class="text-ink-soft text-sm">{{ user.favorites.count }} ürün · kaydettiklerini gör.</p>
+    </a>
     <a href="{% url 'accounts:password_change' %}" class="border border-line rounded-lg p-5 hover:border-clay transition">
       <h2 class="font-display text-lg mb-1">Şifre Değiştir</h2>
       <p class="text-ink-soft text-sm">Hesap şifreni güncelle.</p>
