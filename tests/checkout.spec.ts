@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { addFirstProductToCart } from './helpers';
 
 // Membership-gated checkout, end to end. Data-independent: creates its own
 // user and relies on at least one in-stock product existing in the seed/db.
@@ -25,16 +26,14 @@ test.describe('Checkout (üyelik → adres → sipariş)', () => {
     await page.fill('input[name="line1"]', 'Test Caddesi 1');
     await page.fill('input[name="district"]', 'Kadıköy');
     await page.fill('input[name="city"]', 'İstanbul');
-    await page.click('button[type="submit"]');
+    // Scope to the address form's "Kaydet" button: once logged in, the header
+    // renders a hidden "Çıkış Yap" submit that a bare button[type=submit] hits first.
+    await page.click('form button[type="submit"]:has-text("Kaydet")');
     await expect(page).toHaveURL(/\/hesap\/adreslerim\/$/);
 
-    // pick the first product and add an in-stock variant to the cart
-    await page.goto('/');
-    const productHref = await page.locator('a[href*="/urun/"]').first().getAttribute('href');
-    await page.goto(productHref!);
-    const variantInput = page.locator('[name="variant_id"]').first();
-    await variantInput.waitFor();
-    await page.locator('button:has-text("Sepete Ekle"), button[type="submit"]:has-text("Sepete")').first().click();
+    // add an in-stock product to the cart (shared, proven helper:
+    // PLP → PDP → colour/size → htmx "Sepete Ekle" → drawer opens)
+    await addFirstProductToCart(page);
 
     // go to checkout
     await page.goto('/sepet/odeme/');
