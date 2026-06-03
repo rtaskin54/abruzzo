@@ -7,12 +7,13 @@ services:
     name: abruzzo
     runtime: python
     plan: free
+    # NOT: migrate/seed build'de DEĞİL — build ortamı private network'e erişemez,
+    # Postgres iç host adını (dpg-...-a) çözemez. Runtime'da (startCommand) çalışır.
     buildCommand: |
       pip install -r requirements.txt
       python manage.py collectstatic --noinput
-      python manage.py migrate --noinput
-      python manage.py seed_if_empty
-    startCommand: gunicorn config.wsgi:application
+    startCommand: |
+      python manage.py migrate --noinput && python manage.py seed_if_empty && gunicorn config.wsgi:application
     healthCheckPath: /
     envVars:
       - key: PYTHON_VERSION
