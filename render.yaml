@@ -37,3 +37,5 @@ services:
         sync: false
       - key: AWS_SECRET_ACCESS_KEY
         sync: false
+      - key: AWS_S3_CUSTOM_DOMAIN
+        sync: false            # R2 public domain: pub-<hash>.r2.dev (imzasız media URL'leri)
