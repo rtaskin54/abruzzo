@@ -115,7 +115,7 @@ class Product(models.Model):
     trendyol_id = models.CharField(
         "Trendyol ID", max_length=40, unique=True, null=True, blank=True
     )
-    trendyol_url = models.URLField("Trendyol bağlantısı", blank=True)
+    trendyol_url = models.URLField("Trendyol bağlantısı", max_length=500, blank=True)
     created_at = models.DateTimeField("Eklenme", auto_now_add=True)
     updated_at = models.DateTimeField("Güncellenme", auto_now=True)
 
