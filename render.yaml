@@ -13,7 +13,7 @@ services:
       pip install -r requirements.txt
       python manage.py collectstatic --noinput
     startCommand: |
-      python manage.py migrate --noinput && python manage.py seed_if_empty && gunicorn config.wsgi:application
+      python manage.py migrate --noinput && python manage.py seed_if_empty && python manage.py ensure_superuser && gunicorn config.wsgi:application
     healthCheckPath: /
     envVars:
       - key: PYTHON_VERSION
@@ -40,3 +40,11 @@ services:
         sync: false
       - key: AWS_S3_CUSTOM_DOMAIN
         sync: false            # R2 public domain: pub-<hash>.r2.dev (imzasız media URL'leri)
+      # Render free tier'da Shell yok → createsuperuser elle çalışmaz.
+      # ensure_superuser bu env'lerden idempotent süper kullanıcı oluşturur (startCommand'da).
+      - key: DJANGO_SUPERUSER_USERNAME
+        sync: false
+      - key: DJANGO_SUPERUSER_EMAIL
+        sync: false
+      - key: DJANGO_SUPERUSER_PASSWORD
+        sync: false
