@@ -43,3 +43,10 @@ Thumbs.db
 
 # Superpowers brainstorm visual companion
 /.superpowers/
+
+# Yerel deploy aracı (R2 media sync) — commit edilmez
+/rclone.exe
+/rclone.conf
+
+# Geçici deploy-check / test DB artıkları
+/_deploytest.sqlite3
