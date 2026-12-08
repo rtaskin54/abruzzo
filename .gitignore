@@ -50,3 +50,8 @@ Thumbs.db
 
 # Geçici deploy-check / test DB artıkları
 /_deploytest.sqlite3
+
+# Agent skill symlinks (machine-specific absolute paths; real files live in .agents/)
+/.claude/skills/
+/.grok/
+/.hermes/
