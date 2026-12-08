@@ -27,6 +27,7 @@ Abruzzo için **repoda zaten büyük ölçüde yazılmış** Django e-ticaret si
 - [Ödeme sağlayıcısı: iyzico, PayTR, Param… hangisi?](issues/03-odeme-saglayicisi.md): Demo için iyzico Checkout Form (belgesiz sandbox, resmi Python SDK, barındırılan 3DS formu, HMAC doğrulaması). Canlı için Müşteri iyzico ve PayTR'den komisyon teklifi almalı (oran ve ödeme süresi farkı).
 - [Demo ve Canlı için hosting nerede?](issues/04-hosting.md): Demo için Render Frankfurt (~$13/ay, PITR yedekli; ücretsiz katman uygun değil). Canlı için Türkiye'de barındırma (Türk VPS ya da Huawei Cloud İstanbul), çünkü KVKK yurt dışı aktarım yükünden (SS-2 sözleşmesi ve bildirim) kaçınılıyor.
 - [Mevcut kod tabanı hangi kararları zaten vermiş?](issues/08-mevcut-kod-tabani.md): Repodaki kod Demo'nun çoğunu uyguluyor (katalog, sepet, üyelik, sipariş, 406 ürün, tasarım, testler, Render + R2). Çelişkiler: veri kazınarak alınmış, kart ödemesi yok, Render free planında, parola koruması ve noindex yok. Hedef artık "mevcut Demo'yu tamamlamak".
+- [Kazınmış mevcut 406 ürün ve görseller Demo'da kullanılabilir mi?](issues/09-mevcut-kazinmis-veri.md): Evet, Demo için kullanılabilir. Canlı'da Satıcı API'si kararı geçerli.
 
 ## Not yet specified
 
