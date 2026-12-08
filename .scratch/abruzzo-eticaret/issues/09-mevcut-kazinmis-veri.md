@@ -12,4 +12,4 @@ Mevcut katalog Trendyol'dan kazınarak oluşturuldu (bkz. 08). Bu, 01'deki "kaz�
 
 Kullanıcı kararı (2026-12-08): Kazınarak alınmış mevcut 406 ürün ve görseller **Demo'da kullanılabilir**. 01'deki "kazıma yok" kararı Demo için mevcut veriye istisna tanıyor; Canlı'da Satıcı API'si kararı geçerliliğini koruyor.
 
-Henüz cevaplanmamış alt sorular (07'de ele alınacak): Trendyol'a tekrar istek atan komutlar (`enrich_trendyol --prices-only` vb.) Demo'da kullanılacak mı; public repoda `abruzzo_products.json` ve fixture kalacak mı.
+Alt kararlar (kullanıcı önerileri kabul etti): Demo'da Trendyol'a tekrar istek atan komutlar (`enrich_trendyol --prices-only` vb.) kullanılmayacak, veri sabit kalacak. `abruzzo_products.json` ve `catalog/fixtures/catalog_demo.json` public repoda kalacak, çünkü Demo deploy'u fixture'a bağlı.
