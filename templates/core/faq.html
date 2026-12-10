@@ -1,4 +1,37 @@
 {% extends "core/_info_page.html" %}
 {% block title %}Sıkça Sorulan Sorular{% endblock %}
+{% block meta_description %}Abruzzo sipariş, ödeme, kargo ve iade hakkında sıkça sorulan sorular.{% endblock %}
 {% block heading %}Sıkça Sorulan Sorular{% endblock %}
-{% block body %}<p>Sorularınız için <a class="underline" href="{% url 'core:contact' %}">bize ulaşın</a>.</p>{% endblock %}
+{% block body %}
+<dl class="divide-y divide-line border-y border-line">
+  <div class="py-4">
+    <dt class="font-medium text-ink">Sipariş vermek için üye olmam gerekiyor mu?</dt>
+    <dd class="mt-1">Evet. Ürünlere göz atıp sepete ekleyebilirsiniz; siparişi tamamlamak için giriş yapmanız ya da hızlıca üye olmanız yeterli.</dd>
+  </div>
+  <div class="py-4">
+    <dt class="font-medium text-ink">Hangi ödeme yöntemlerini kullanabilirim?</dt>
+    <dd class="mt-1">Havale/EFT, kredi kartı ve kapıda ödeme. Kapıda ödemede küçük bir hizmet bedeli eklenir.</dd>
+  </div>
+  <div class="py-4">
+    <dt class="font-medium text-ink">Kargo ücreti ne kadar?</dt>
+    <dd class="mt-1">{{ free_shipping_threshold|floatformat:"0g" }} TL ve üzeri siparişlerde kargo ücretsizdir. Ayrıntılar <a class="underline" href="{% url 'core:shipping' %}">Kargo &amp; İade</a> sayfasında.</dd>
+  </div>
+  <div class="py-4">
+    <dt class="font-medium text-ink">Siparişim ne zaman kargoya verilir?</dt>
+    <dd class="mt-1">Siparişler genellikle 1–3 iş günü içinde kargoya verilir.</dd>
+  </div>
+  <div class="py-4">
+    <dt class="font-medium text-ink">Bedenimi nasıl seçerim?</dt>
+    <dd class="mt-1">Her ürünün sayfasında stokta olan bedenler gösterilir. Emin olamazsanız bize yazın, yardımcı olalım.</dd>
+  </div>
+  <div class="py-4">
+    <dt class="font-medium text-ink">İade edebilir miyim?</dt>
+    <dd class="mt-1">Ürünleri teslimattan sonraki 14 gün içinde iade edebilirsiniz.</dd>
+  </div>
+  <div class="py-4">
+    <dt class="font-medium text-ink">Siparişimi nereden takip ederim?</dt>
+    <dd class="mt-1">Giriş yaptıktan sonra Hesabım altındaki Siparişlerim sayfasından.</dd>
+  </div>
+</dl>
+<p class="pt-4">Başka bir sorunuz mu var? <a class="underline" href="mailto:{{ contact_email }}">{{ contact_email }}</a> adresine yazabilir ya da <a class="underline" href="tel:{{ contact_phone|cut:' ' }}">{{ contact_phone }}</a> numarasından bize ulaşabilirsiniz.</p>
+{% endblock %}

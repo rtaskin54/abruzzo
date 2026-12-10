@@ -1,4 +1,16 @@
 {% extends "core/_info_page.html" %}
 {% block title %}Kargo &amp; İade{% endblock %}
+{% block meta_description %}Abruzzo kargo, teslimat ve iade bilgileri.{% endblock %}
 {% block heading %}Kargo &amp; İade{% endblock %}
-{% block body %}<p>{{ free_shipping_threshold|floatformat:"0g" }} TL üzeri siparişlerde kargo ücretsizdir. Ürünleri 14 gün içinde iade edebilirsiniz.</p>{% endblock %}
+{% block body %}
+<h2 class="pt-2 text-h3 text-ink">Kargo</h2>
+<p>{{ free_shipping_threshold|floatformat:"0g" }} TL ve üzeri siparişlerde kargo ücretsizdir. Bu tutarın altındaki siparişlerde kargo ücreti ödeme adımında gösterilir.</p>
+<p>Siparişleriniz genellikle 1–3 iş günü içinde kargoya verilir. Kargoya verildiğinde size haber veririz.</p>
+
+<h2 class="pt-4 text-h3 text-ink">Ödeme</h2>
+<p>Havale/EFT, kredi kartı ya da kapıda ödeme seçeneklerinden birini kullanabilirsiniz. Kapıda ödemede {{ cod_fee|floatformat:"2g" }} TL hizmet bedeli eklenir.</p>
+
+<h2 class="pt-4 text-h3 text-ink">İade ve Değişim</h2>
+<p>Ürünleri teslim aldığınız tarihten itibaren 14 gün içinde iade edebilirsiniz. İade edilecek ürünün kullanılmamış ve etiketinin üzerinde olması gerekir.</p>
+<p>İade ya da değişim talebiniz için <a class="underline" href="{% url 'core:contact' %}">bizimle iletişime geçin</a>; size yol gösterelim.</p>
+{% endblock %}
