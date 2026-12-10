@@ -107,11 +107,6 @@ def faq(request):
 
 
 def robots(request):
-    lines = [
-        "User-agent: *",
-        "Allow: /",
-        "Disallow: /sepet/",
-        "Disallow: /admin/",
-        f"Sitemap: {request.scheme}://{request.get_host()}/sitemap.xml",
-    ]
-    return HttpResponse("\n".join(lines), content_type="text/plain")
+    # Demo is private: block every crawler from everything. Served without a
+    # template and exempt from Basic Auth so bots can read it.
+    return HttpResponse("User-agent: *\nDisallow: /\n", content_type="text/plain")

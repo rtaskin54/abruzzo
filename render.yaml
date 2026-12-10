@@ -50,3 +50,6 @@ services:
         sync: false
       - key: DJANGO_SUPERUSER_PASSWORD
         sync: false
+      # Demo erişim kapısı (core.middleware.BasicAuthMiddleware); boşsa kapalı.
+      - key: BASIC_AUTH_PASSWORD
+        sync: false
