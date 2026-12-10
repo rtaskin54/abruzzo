@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load catalog_extras %}
+{% block title %}Ödeme{% endblock %}
+{% block content %}
+{# İskelet: tek sayfalık ödeme tasarımı #37'de, kart seçeneği #38'de gelir. #}
+<div class="page max-w-2xl">
+  {% include "partials/_page_title.html" with title="Ödeme" %}
+  <ul class="mb-6 divide-y divide-line border-y border-line">
+    {% for row in cart %}
+      <li class="flex justify-between py-3"><span>{{ row.product.title }} × {{ row.quantity }}</span><span>{{ row.line_total|tl }}</span></li>
+    {% endfor %}
+  </ul>
+  <form method="post" class="space-y-6">
+    {% csrf_token %}
+    {{ form.as_div }}
+    <p>Ara toplam {{ subtotal|tl }} · Kargo {{ shipping|tl }} · Kapıda ödeme farkı {{ cod_fee|tl }}</p>
+    <button type="submit" class="btn w-full">Siparişi onayla</button>
+  </form>
+</div>
+{% endblock %}

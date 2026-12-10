@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Siparişiniz alındı{% endblock %}
+{% block content %}
+<div class="page max-w-2xl">
+  {% include "partials/_page_title.html" with title="Siparişiniz alındı" eyebrow="Teşekkürler" %}
+  {% include "orders/_order_summary.html" %}
+</div>
+{% endblock %}

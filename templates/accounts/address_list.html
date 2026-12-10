@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Adreslerim{% endblock %}
+{% block content %}
+<div class="page max-w-2xl">
+  {% include "partials/_page_title.html" with title="Adreslerim" %}
+  {% if addresses %}
+    <ul class="divide-y divide-line border-y border-line">
+      {% for address in addresses %}
+        <li class="flex items-start justify-between gap-4 py-4">
+          <div>
+            <p class="font-medium">{{ address.title }}{% if address.is_default %} <span class="text-muted label">Varsayılan</span>{% endif %}</p>
+            <p class="text-ink-2">{{ address.full_name }} · {{ address.line1 }} {{ address.district }} / {{ address.city }}</p>
+          </div>
+          <div class="flex shrink-0 gap-3 text-sm">
+            <a class="underline" href="{% url 'accounts:address_edit' address.pk %}">Düzenle</a>
+            <form action="{% url 'accounts:address_delete' address.pk %}" method="post">{% csrf_token %}<button type="submit" class="underline">Sil</button></form>
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="py-8 text-ink-2">Kayıtlı adresiniz yok.</p>
+  {% endif %}
+  <a href="{% url 'accounts:address_create' %}" class="btn mt-6">Yeni adres</a>
+</div>
+{% endblock %}

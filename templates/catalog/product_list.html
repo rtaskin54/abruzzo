@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+{# İskelet: fiyat filtresi, sıralama ve "Daha fazla göster" #35'te gelir. #}
+<div class="page">
+  {% include "partials/_page_title.html" with title=heading eyebrow=total_count|stringformat:"d"|add:" ürün" %}
+  {% if is_search %}
+    <form action="{% url 'catalog:search' %}" method="get" role="search" class="mb-6 max-w-md">
+      <label for="q" class="sr-only">Ara</label>
+      <input id="q" type="search" name="q" value="{{ query }}" placeholder="Ürün ara">
+    </form>
+  {% endif %}
+  {% include "catalog/_product_grid.html" %}
+</div>
+{% endblock %}

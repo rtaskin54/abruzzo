@@ -50,6 +50,75 @@
   [x-cloak] {
     display: none !important;
   }
+  /* Form alanları: köşe 0, ince çizgi. Mobilde iOS yakınlaştırmasın diye 16px. */
+  input:where(:not([type="checkbox"], [type="radio"], [type="hidden"])),
+  select,
+  textarea {
+    width: 100%;
+    border: 1px solid var(--color-line);
+    background-color: #fff;
+    padding: 0.625rem 0.75rem;
+    font-size: 1rem;
+    border-radius: 0;
+  }
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 1px solid var(--color-ink);
+    outline-offset: 0;
+  }
+  label {
+    display: block;
+    margin-bottom: 0.25rem;
+    font-size: 0.8125rem;
+    color: var(--color-ink-2);
+  }
+  .errorlist {
+    margin-top: 0.25rem;
+    font-size: 0.8125rem;
+    color: var(--color-accent);
+  }
+}
+
+/* Birincil buton: mürekkep zemin, büyük harf etiket. */
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding-inline: 1.5rem;
+  background-color: var(--color-ink);
+  color: var(--color-bg);
+  font-size: var(--text-label);
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  &:hover {
+    background-color: #000;
+  }
+  &:disabled {
+    opacity: 0.4;
+  }
+}
+
+/* İkincil buton: çerçeveli. */
+@utility btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding-inline: 1.5rem;
+  border: 1px solid var(--color-ink);
+  font-size: var(--text-label);
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  &:hover {
+    background-color: var(--color-ink);
+    color: var(--color-bg);
+  }
 }
 
 @utility label {

@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{# Bilgi sayfaları için ortak iskelet. Alt şablonlar `title` ve `body` bloklarını doldurur. Metinler #41'de. #}
+{% block content %}
+<article class="page max-w-2xl pb-8">
+  <div class="pb-6 pt-8 lg:pt-12"><h1 class="text-h2">{% block heading %}{% endblock %}</h1></div>
+  <div class="space-y-4 text-ink-2">{% block body %}{% endblock %}</div>
+</article>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{# Tek formlu hesap sayfaları için iskelet. Alt şablonlar: heading, submit_label, after_form. Tasarım #40'ta. #}
+{% block content %}
+<div class="page max-w-md pb-8">
+  <div class="pb-6 pt-8 lg:pt-12"><h1 class="text-h2">{% block heading %}{% endblock %}</h1></div>
+  {% block before_form %}{% endblock %}
+  {% if form %}
+    <form method="post" class="space-y-4">
+      {% csrf_token %}
+      {{ form.as_div }}
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+      <button type="submit" class="btn w-full">{% block submit_label %}Gönder{% endblock %}</button>
+    </form>
+  {% endif %}
+  {% block after_form %}{% endblock %}
+</div>
+{% endblock %}

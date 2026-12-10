@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Hesabım{% endblock %}
+{% block content %}
+{# İskelet: Hesabım tasarımı #40'ta gelir. #}
+<div class="page max-w-2xl">
+  {% include "partials/_page_title.html" with title="Hesabım" %}
+  <p>Merhaba {{ user.first_name|default:user.email }}</p>
+  <ul class="mt-6 divide-y divide-line border-y border-line">
+    <li><a class="block py-3" href="{% url 'orders:order_list' %}">Siparişlerim</a></li>
+    <li><a class="block py-3" href="{% url 'accounts:address_list' %}">Adreslerim</a></li>
+    <li><a class="block py-3" href="{% url 'catalog:favorites' %}">Favorilerim</a></li>
+    <li><a class="block py-3" href="{% url 'accounts:password_change' %}">Şifre değiştir</a></li>
+  </ul>
+  <form action="{% url 'accounts:logout' %}" method="post" class="mt-6">
+    {% csrf_token %}
+    <button type="submit" class="btn-outline">Çıkış yap</button>
+  </form>
+</div>
+{% endblock %}

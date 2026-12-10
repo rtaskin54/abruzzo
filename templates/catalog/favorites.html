@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Favorilerim{% endblock %}
+{% block content %}
+{# İskelet: misafir favorilerinin localStorage'dan yüklenmesi #41'de gelir. #}
+<div class="page">
+  {% include "partials/_page_title.html" with title="Favorilerim" %}
+  {% if server_rendered %}
+    {% include "catalog/_favorites_grid.html" %}
+  {% endif %}
+</div>
+{% endblock %}

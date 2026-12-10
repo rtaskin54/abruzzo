@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load catalog_extras %}
+{% block title %}{{ product.title }}{% endblock %}
+{% block content %}
+{# İskelet: galeri, beden kutuları ve sepete ekleme #36'da gelir. #}
+<div class="page">
+  {% include "partials/_page_title.html" with title=product.title %}
+  <p class="text-lg">{{ product.base_price|tl }}</p>
+  <div class="mt-4">{% include "partials/_fav_heart.html" with product_id=product.id extra_class="border border-line" %}</div>
+  {% if variants %}
+    <form action="{% url 'cart:add' %}" method="post" class="mt-6 flex max-w-sm gap-2">
+      {% csrf_token %}
+      <label for="variant" class="sr-only">Beden</label>
+      <select id="variant" name="variant_id">
+        {% for v in variants %}<option value="{{ v.id }}"{% if not v.in_stock %} disabled{% endif %}>{{ v.size.name|default:"Standart" }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="btn shrink-0">Sepete ekle</button>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}

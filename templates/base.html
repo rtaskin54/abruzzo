@@ -1,0 +1,50 @@
+{% load static %}<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Abruzzo{% endblock %}{% block title_suffix %} · Abruzzo{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}Abruzzo kadın giyim: sweatshirt, triko, bluz, elbise ve daha fazlası.{% endblock %}">
+  <link rel="icon" href="{% static 'img/favicon.png' %}" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  {% block head %}{% endblock %}
+</head>
+<body class="flex min-h-screen flex-col bg-bg text-ink antialiased" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:bg-ink focus:px-3 focus:py-2 focus:text-bg">İçeriğe geç</a>
+
+  {{ fav_config|json_script:"fav-config" }}
+
+  {# Üst bant #}
+  <div class="bg-ink py-2 text-center text-bg label">
+    {{ free_shipping_threshold|floatformat:"0g" }} TL üzeri ücretsiz kargo
+  </div>
+
+  {% include "partials/_header.html" %}
+
+  {% include "partials/_menu.html" %}
+
+  {% if messages %}
+    <div class="page mt-4 space-y-2" role="status">
+      {% for message in messages %}
+        <p class="border border-line bg-surface px-4 py-3 text-sm{% if message.tags == 'error' %} text-accent{% endif %}">{{ message }}</p>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <main id="main" class="flex-1">
+    {% block content %}{% endblock %}
+  </main>
+
+  {% include "partials/_trust_band.html" %}
+
+  {% include "partials/_footer.html" %}
+
+  <script src="{% static 'js/app.js' %}"></script>
+  <script src="{% static 'vendor/htmx-2.0.11.min.js' %}"></script>
+  <script src="{% static 'vendor/alpine-3.17.6.min.js' %}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,25 @@
+{% load thumbnail catalog_extras %}
+{% comment %}
+  Ürün kartı (#18, #23): çerçevesiz 2:3 görsel, kalp sağ üstte, altında ad (2 satır) ve fiyat.
+  Sepete ekle butonu ve indirim rozeti YOK. Kullanım:
+    {% include "partials/_product_card.html" with product=p %}
+  Liste sorgusunda images'ı prefetch edin (primary_image sorgu atmasın).
+{% endcomment %}
+<article class="relative">
+  <a href="{{ product.get_absolute_url }}" class="group block">
+    <div class="aspect-[2/3] overflow-hidden bg-surface">
+      {% with image=product.primary_image %}
+        {% if image %}
+          <img src="{{ image|thumbnail_url:'card' }}"
+               srcset="{{ image|thumbnail_url:'card' }} 400w, {{ image|thumbnail_url:'card2x' }} 800w"
+               sizes="(min-width: 1024px) 25vw, 50vw"
+               alt="{{ product.title }}" loading="lazy" width="400" height="600"
+               class="size-full object-cover transition duration-500 group-hover:scale-[1.02]">
+        {% endif %}
+      {% endwith %}
+    </div>
+    <h3 class="mt-2 line-clamp-2 font-sans text-[13px] leading-snug text-ink">{{ product.title }}</h3>
+    <p class="mt-1 text-sm font-medium">{{ product.base_price|tl }}</p>
+  </a>
+  {% include "partials/_fav_heart.html" with product_id=product.id extra_class="absolute right-2 top-2" %}
+</article>

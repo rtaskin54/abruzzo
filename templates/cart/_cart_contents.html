@@ -1,0 +1,24 @@
+{% load catalog_extras %}
+{# Sepet satırları. HTMX ekle/güncelle/sil yanıtı olarak tek başına da döner. #}
+{% if cart|length %}
+  <ul class="divide-y divide-line border-y border-line">
+    {% for row in cart %}
+      <li class="flex justify-between gap-4 py-4">
+        <div>
+          <a href="{{ row.product.get_absolute_url }}">{{ row.product.title }}</a>
+          <p class="text-xs text-muted">{% if row.variant.size %}{{ row.variant.size.name }} · {% endif %}{{ row.quantity }} adet</p>
+        </div>
+        <p class="shrink-0">{{ row.line_total|tl }}</p>
+      </li>
+    {% endfor %}
+  </ul>
+  <div class="mt-6 flex items-center justify-between">
+    <p>Toplam <strong class="font-medium">{{ cart.total|tl }}</strong></p>
+    <a href="{% url 'orders:checkout' %}" class="btn">Ödemeye geç</a>
+  </div>
+{% else %}
+  <div class="py-12 text-center">
+    <p class="text-ink-2">Sepetiniz boş.</p>
+    <a href="{% url 'catalog:product_list' %}" class="btn-outline mt-6">Alışverişe başla</a>
+  </div>
+{% endif %}

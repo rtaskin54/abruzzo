@@ -1,0 +1,21 @@
+{% load catalog_extras %}
+{# Sipariş özeti: onay ve detay sayfaları ortak kullanır. Bağlam: order, bank_info. #}
+<dl class="grid grid-cols-2 gap-y-2 text-sm">
+  <dt class="text-muted">Sipariş no</dt><dd>{{ order.order_number }}</dd>
+  <dt class="text-muted">Durum</dt><dd>{{ order.get_status_display }}</dd>
+  <dt class="text-muted">Ödeme</dt><dd>{{ order.get_payment_method_display }}</dd>
+  <dt class="text-muted">Toplam</dt><dd>{{ order.total|tl }}</dd>
+</dl>
+<ul class="mt-6 divide-y divide-line border-y border-line">
+  {% for item in order.items.all %}
+    <li class="flex justify-between py-3"><span>{{ item.product_title }}{% if item.size %} · {{ item.size }}{% endif %} × {{ item.quantity }}</span><span>{{ item.line_total|tl }}</span></li>
+  {% endfor %}
+</ul>
+{% if order.payment_method == "havale" %}
+  <div class="mt-6 bg-surface p-4 text-sm">
+    <p class="label">Havale / EFT bilgileri</p>
+    <p class="mt-2">{{ bank_info.bank_name }} · {{ bank_info.account_holder }}</p>
+    <p>IBAN: {{ bank_info.iban }}</p>
+    <p class="mt-1 text-muted">Açıklamaya sipariş numaranızı yazın.</p>
+  </div>
+{% endif %}

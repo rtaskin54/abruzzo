@@ -1,0 +1,25 @@
+{% autoescape off %}{% load catalog_extras %}Merhaba {{ order.full_name }},
+
+{{ order.order_number }} numaralı siparişinizi aldık. Teşekkür ederiz.
+
+Durum: {{ order.get_status_display }}
+Ödeme: {{ order.get_payment_method_display }}
+
+{% for item in order.items.all %}* {{ item.product_title }}{% if item.size %} ({{ item.size }}){% endif %} x {{ item.quantity }}: {{ item.line_total|tl }}
+{% endfor %}
+Ara toplam: {{ order.subtotal|tl }}
+Kargo: {{ order.shipping_cost|tl }}{% if order.cod_fee %}
+Kapıda ödeme farkı: {{ order.cod_fee|tl }}{% endif %}
+Toplam: {{ order.total|tl }}
+{% if order.payment_method == "havale" %}
+Havale / EFT
+{{ bank_info.bank_name }}, {{ bank_info.account_holder }}
+IBAN: {{ bank_info.iban }}
+Lütfen açıklamaya sipariş numaranızı yazın.
+{% endif %}
+Teslimat adresi:
+{{ order.line1 }}{% if order.line2 %} {{ order.line2 }}{% endif %}
+{{ order.district }} / {{ order.city }}
+
+Abruzzo
+{% endautoescape %}

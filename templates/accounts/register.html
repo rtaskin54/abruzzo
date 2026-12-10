@@ -1,0 +1,7 @@
+{% extends "accounts/_form_page.html" %}
+{% block title %}Üye ol{% endblock %}
+{% block heading %}Üye ol{% endblock %}
+{% block submit_label %}Üye ol{% endblock %}
+{% block after_form %}
+<p class="mt-6 text-center text-sm text-ink-2">Zaten üye misiniz? <a class="underline" href="{% url 'accounts:login' %}">Giriş yapın</a></p>
+{% endblock %}

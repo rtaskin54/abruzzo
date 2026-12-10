@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Abruzzo · Kadın Giyim{% endblock %}
+{% block title_suffix %}{% endblock %}
+{% block content %}
+{# İskelet: kapak ve "Yeni" şeridi #34'te gelir. #}
+<section class="page py-16 text-center">
+  <h1 class="text-hero">Her güne sade parçalar</h1>
+  <a href="{% url 'catalog:product_list' %}" class="btn mt-8">Tüm ürünler</a>
+</section>
+{% endblock %}

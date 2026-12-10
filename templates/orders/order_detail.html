@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Sipariş {{ order.order_number }}{% endblock %}
+{% block content %}
+<div class="page max-w-2xl">
+  {% include "partials/_page_title.html" with title="Sipariş detayı" %}
+  {% include "orders/_order_summary.html" %}
+  <a href="{% url 'orders:order_list' %}" class="btn-outline mt-8">Siparişlerim</a>
+</div>
+{% endblock %}

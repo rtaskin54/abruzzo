@@ -1,0 +1,10 @@
+{# Ürün ızgarası: mobilde 2, masaüstünde 4 sütun. HTMX isteklerinde tek başına döner. #}
+{% if products %}
+  <div class="grid grid-cols-2 gap-x-3 gap-y-8 lg:grid-cols-4">
+    {% for product in products %}
+      {% include "partials/_product_card.html" %}
+    {% endfor %}
+  </div>
+{% else %}
+  <p class="py-12 text-center text-ink-2">Ürün bulunamadı.</p>
+{% endif %}
