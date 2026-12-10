@@ -15,6 +15,8 @@ venv/Scripts/python.exe manage.py <command>     # runserver, migrate, test, etc.
 
 There is also no `db.sqlite3` in a fresh checkout: `migrate` then `seed_if_empty` (loads the catalog fixture) to get a dev DB.
 
+**`DEBUG` defaults to `False`.** Without a `.env`, every `manage.py` command stops with `ImproperlyConfigured` because `SECRET_KEY` is required when `DEBUG=False`. Even with a key, the suite fails under `DEBUG=False` because the SSL redirect turns requests into 301s. Run commands with `DEBUG=True` (in `.env` or inline: `DEBUG=True venv/Scripts/python.exe manage.py test`), as CI does.
+
 - **Run dev server:** `venv/Scripts/python.exe manage.py runserver` (storefront at `/`, admin at `/admin/`)
 - **Django unit tests (all):** `venv/Scripts/python.exe manage.py test`
 - **Single test module/class/method:** `venv/Scripts/python.exe manage.py test orders.tests.test_services` (or `...test_services.CreateOrderTests.test_decrements_stock`)
