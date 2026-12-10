@@ -41,6 +41,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "core.middleware.BasicAuthMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -52,6 +53,13 @@ MIDDLEWARE = [
 ]
 
 ROOT_URLCONF = "config.urls"
+
+# --- Demo access gate (core.middleware.BasicAuthMiddleware) ---
+# Single shared password; any username is accepted. Empty = gate off (local dev).
+BASIC_AUTH_PASSWORD = env("BASIC_AUTH_PASSWORD", default="")
+# iyzico POSTs the payment result here, so it must bypass the gate (exact
+# path match). The callback view (#38) should be routed at this same path.
+IYZICO_CALLBACK_PATH = "/odeme/iyzico/callback/"
 
 TEMPLATES = [
     {
