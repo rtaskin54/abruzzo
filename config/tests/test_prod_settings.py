@@ -29,6 +29,7 @@ PROD_ENV = {
 
 def run_manage(*args, **env_overrides):
     env = {k: v for k, v in os.environ.items() if k not in _SETTINGS_KEYS}
+    env["PYTHONIOENCODING"] = "utf-8"  # Windows: alt süreç cp1254 yazmasın
     env.update(env_overrides)
     return subprocess.run(
         [sys.executable, str(BASE_DIR / "manage.py"), *args],
