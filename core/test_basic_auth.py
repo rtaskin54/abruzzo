@@ -51,3 +51,19 @@ class BasicAuthEnabledTests(TestCase):
 class BasicAuthDisabledTests(TestCase):
     def test_site_is_open_without_password_configured(self):
         self.assertEqual(self.client.get("/").status_code, 200)
+
+
+class NoindexHeaderTests(TestCase):
+    def test_page_response_carries_noindex(self):
+        self.assertEqual(self.client.get("/")["X-Robots-Tag"], "noindex")
+
+    def test_not_found_response_carries_noindex(self):
+        resp = self.client.get("/yok-boyle-bir-sayfa/")
+        self.assertEqual(resp.status_code, 404)
+        self.assertEqual(resp["X-Robots-Tag"], "noindex")
+
+    @override_settings(BASIC_AUTH_PASSWORD="gizli-demo")
+    def test_auth_challenge_carries_noindex(self):
+        resp = self.client.get("/")
+        self.assertEqual(resp.status_code, 401)
+        self.assertEqual(resp["X-Robots-Tag"], "noindex")

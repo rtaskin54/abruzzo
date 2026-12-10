@@ -20,6 +20,21 @@ def _password_from(request):
     return password if sep else None
 
 
+class NoindexMiddleware:
+    """Mark every response noindex so the Demo never lands in search results.
+
+    Sits first in MIDDLEWARE so it also covers 401s, redirects and static files.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        response["X-Robots-Tag"] = "noindex"
+        return response
+
+
 class BasicAuthMiddleware:
     """Whole-site shared-password gate for the Demo.
 
