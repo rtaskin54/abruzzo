@@ -94,6 +94,37 @@ class FavoritesPageTests(TestCase):
         self.assertFalse(resp.context.get("server_rendered", False))
         self.assertNotContains(resp, "Benzersiz Favori Bluz")
 
+    def test_guest_page_loads_local_favorites_from_list_endpoint(self):
+        # Guest favourites live in localStorage; the page fetches their cards
+        # from favorites_list.
+        resp = self.client.get(self.url)
+        self.assertContains(resp, reverse("catalog:favorites_list"))
+
+
+class GuestFavoritesListTests(TestCase):
+    def setUp(self):
+        self.url = reverse("catalog:favorites_list")
+        self.a = Product.objects.create(title="Krem Triko Kazak", base_price=Decimal("300.00"))
+        self.b = Product.objects.create(title="Siyah Yüksek Bel Tayt", base_price=Decimal("200.00"))
+        self.hidden = Product.objects.create(
+            title="Gizli Bebek Body", base_price=Decimal("90.00"), is_active=False
+        )
+
+    def test_returns_cards_in_given_order(self):
+        resp = self.client.get(self.url, {"ids": f"{self.b.id},{self.a.id}"})
+        self.assertEqual(resp.status_code, 200)
+        body = resp.content.decode()
+        self.assertLess(body.index("Siyah Yüksek Bel Tayt"), body.index("Krem Triko Kazak"))
+
+    def test_skips_hidden_and_garbage_ids(self):
+        resp = self.client.get(self.url, {"ids": f"{self.hidden.id},abc,{self.a.id}"})
+        self.assertContains(resp, "Krem Triko Kazak")
+        self.assertNotContains(resp, "Gizli Bebek Body")
+
+    def test_no_ids_shows_empty_message(self):
+        resp = self.client.get(self.url)
+        self.assertContains(resp, "Henüz favori ürününüz yok")
+
 
 class FavoriteContextProcessorTests(TestCase):
     def setUp(self):
