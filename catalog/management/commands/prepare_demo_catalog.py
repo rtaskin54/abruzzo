@@ -174,8 +174,8 @@ class Command(BaseCommand):
         for old, new in MERGED.items():
             Product.objects.filter(category__slug=old).update(category=targets[new])
         for p in Product.objects.filter(category__slug=BABY_SLUG):
-            p.category = targets["tisort-atlet" if TEE_RX.search(p.title) else "sweatshirt"]
-            p.save(update_fields=["category"])
+            target = targets["tisort-atlet" if TEE_RX.search(p.title) else "sweatshirt"]
+            Product.objects.filter(pk=p.pk).update(category=target)
 
         leftovers = Category.objects.exclude(slug__in=targets)
         stray = Product.objects.filter(category__in=leftovers)
@@ -206,8 +206,8 @@ class Command(BaseCommand):
         for p in Product.objects.filter(trendyol_id__in=names):
             new = names[p.trendyol_id]
             if p.title != new:
-                p.title = new
-                p.save(update_fields=["title"])
+                # update(), not save(): keeps updated_at, so a rebuild dumps a byte-identical fixture
+                Product.objects.filter(pk=p.pk).update(title=new)
                 changed += 1
             p.images.exclude(alt=new).update(alt=new)
         missing = len(names) - Product.objects.filter(trendyol_id__in=names).count()
