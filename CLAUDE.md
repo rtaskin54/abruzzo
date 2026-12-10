@@ -6,11 +6,16 @@ Abruzzo is a women's apparel e-commerce site (Turkish UI) for a brand that also 
 
 ## Commands
 
-There is **no activated virtualenv in tool calls** — always invoke Python via the venv interpreter directly (Windows):
+There is **no activated virtualenv in tool calls** — always invoke Python via the venv interpreter directly (Windows). The `venv/` is gitignored and **not present in a fresh clone or git worktree**; create it first if `venv/Scripts/python.exe` doesn't exist (system Python has no Django):
 
 ```bash
+python -m venv venv && venv/Scripts/python.exe -m pip install -r requirements.txt   # one-time, per checkout/worktree
 venv/Scripts/python.exe manage.py <command>     # runserver, migrate, test, etc.
 ```
+
+There is also no `db.sqlite3` in a fresh checkout: `migrate` then `seed_if_empty` (loads the catalog fixture) to get a dev DB.
+
+**`DEBUG` defaults to `False`.** Without a `.env`, every `manage.py` command stops with `ImproperlyConfigured` because `SECRET_KEY` is required when `DEBUG=False`. Even with a key, the suite fails under `DEBUG=False` because the SSL redirect turns requests into 301s. Run commands with `DEBUG=True` (in `.env` or inline: `DEBUG=True venv/Scripts/python.exe manage.py test`), as CI does.
 
 - **Run dev server:** `venv/Scripts/python.exe manage.py runserver` (storefront at `/`, admin at `/admin/`)
 - **Django unit tests (all):** `venv/Scripts/python.exe manage.py test`

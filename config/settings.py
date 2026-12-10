@@ -5,6 +5,7 @@ Configuration is read from a .env file via django-environ. See .env.example.
 from pathlib import Path
 
 import environ
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -14,8 +15,13 @@ env = environ.Env(
 )
 environ.Env.read_env(BASE_DIR / ".env")
 
-SECRET_KEY = env("SECRET_KEY", default="dev-insecure-change-me")
 DEBUG = env("DEBUG")
+# Prod'da (DEBUG=False) varsayılan anahtar yok: env'de yoksa uygulama başlamaz.
+SECRET_KEY = env("SECRET_KEY", default="")
+if not SECRET_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured("SECRET_KEY env değişkeni DEBUG=False iken zorunludur.")
+    SECRET_KEY = "dev-insecure-change-me"
 ALLOWED_HOSTS = env("ALLOWED_HOSTS")
 
 INSTALLED_APPS = [
@@ -40,7 +46,9 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "core.middleware.NoindexMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    "core.middleware.BasicAuthMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -52,6 +60,13 @@ MIDDLEWARE = [
 ]
 
 ROOT_URLCONF = "config.urls"
+
+# --- Demo access gate (core.middleware.BasicAuthMiddleware) ---
+# Single shared password; any username is accepted. Empty = gate off (local dev).
+BASIC_AUTH_PASSWORD = env("BASIC_AUTH_PASSWORD", default="")
+# iyzico POSTs the payment result here, so it must bypass the gate (exact
+# path match). The callback view (#38) should be routed at this same path.
+IYZICO_CALLBACK_PATH = "/odeme/iyzico/callback/"
 
 TEMPLATES = [
     {
@@ -101,13 +116,10 @@ LOGIN_REDIRECT_URL = "accounts:dashboard"
 LOGOUT_REDIRECT_URL = "core:home"
 
 # --- Email ---
-# Demo: console backend (e-postalar log'a düşer, SMTP hesabı gerekmez).
-# Prod (kalıcı): EMAIL_BACKEND env'den smtp'ye çevrilir + SMTP env'leri.
+# Demo: her ortamda console backend (e-postalar log'a düşer, gerçek e-posta gitmez).
+# Canlı: EMAIL_BACKEND env'den smtp'ye çevrilir + SMTP env'leri.
 EMAIL_BACKEND = env(
-    "EMAIL_BACKEND",
-    default="django.core.mail.backends.console.EmailBackend"
-    if DEBUG
-    else "django.core.mail.backends.smtp.EmailBackend",
+    "EMAIL_BACKEND", default="django.core.mail.backends.console.EmailBackend"
 )
 EMAIL_HOST = env("EMAIL_HOST", default="")
 EMAIL_PORT = env.int("EMAIL_PORT", default=587)
@@ -189,6 +201,9 @@ if not DEBUG:
     SECURE_CONTENT_TYPE_NOSNIFF = True
     SECURE_HSTS_SECONDS = env.int("SECURE_HSTS_SECONDS", default=3600)  # demo'da kısa
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    # Yalnız başlık direktifi (check --deploy W021). Preload listesine elle
+    # başvuru + max-age >= 1 yıl gerekir; Demo'nun kısa max-age'i ile etkisizdir.
+    SECURE_HSTS_PRELOAD = True
     CSRF_TRUSTED_ORIGINS = env.list(
         "CSRF_TRUSTED_ORIGINS", default=["https://*.onrender.com"]
     )
