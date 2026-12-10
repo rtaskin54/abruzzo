@@ -53,6 +53,17 @@ class BasicAuthDisabledTests(TestCase):
         self.assertEqual(self.client.get("/").status_code, 200)
 
 
+class RobotsTxtTests(TestCase):
+    def test_robots_txt_blocks_whole_site(self):
+        resp = self.client.get("/robots.txt")
+        self.assertEqual(resp.status_code, 200)
+        self.assertTrue(resp["Content-Type"].startswith("text/plain"))
+        lines = resp.content.decode().splitlines()
+        self.assertIn("User-agent: *", lines)
+        self.assertIn("Disallow: /", lines)
+        self.assertFalse(any(line.startswith("Allow") for line in lines))
+
+
 class NoindexHeaderTests(TestCase):
     def test_page_response_carries_noindex(self):
         self.assertEqual(self.client.get("/")["X-Robots-Tag"], "noindex")
