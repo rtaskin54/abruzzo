@@ -38,3 +38,13 @@ class Address(models.Model):
             Address.objects.filter(user=self.user).exclude(pk=self.pk).update(
                 is_default=False
             )
+
+    def delete(self, *args, **kwargs):
+        was_default, user = self.is_default, self.user
+        result = super().delete(*args, **kwargs)
+        # Varsayılan silinince en yeni adres varsayılan olur.
+        if was_default:
+            newest = Address.objects.filter(user=user).order_by("-created_at").first()
+            if newest:
+                Address.objects.filter(pk=newest.pk).update(is_default=True)
+        return result
