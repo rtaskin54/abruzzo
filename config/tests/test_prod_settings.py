@@ -48,3 +48,10 @@ class SecretKeyTests(SimpleTestCase):
         result = run_manage("check", DEBUG="True", SECRET_KEY="")
         self.assertEqual(result.returncode, 0, result.stderr)
 
+
+class EmailTests(SimpleTestCase):
+    def test_prod_writes_email_to_console_instead_of_sending(self):
+        result = run_manage("sendtestemail", "alici@example.com", **PROD_ENV)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("To: alici@example.com", result.stdout)
+

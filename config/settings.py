@@ -107,13 +107,10 @@ LOGIN_REDIRECT_URL = "accounts:dashboard"
 LOGOUT_REDIRECT_URL = "core:home"
 
 # --- Email ---
-# Demo: console backend (e-postalar log'a düşer, SMTP hesabı gerekmez).
-# Prod (kalıcı): EMAIL_BACKEND env'den smtp'ye çevrilir + SMTP env'leri.
+# Demo: her ortamda console backend (e-postalar log'a düşer, gerçek e-posta gitmez).
+# Canlı: EMAIL_BACKEND env'den smtp'ye çevrilir + SMTP env'leri.
 EMAIL_BACKEND = env(
-    "EMAIL_BACKEND",
-    default="django.core.mail.backends.console.EmailBackend"
-    if DEBUG
-    else "django.core.mail.backends.smtp.EmailBackend",
+    "EMAIL_BACKEND", default="django.core.mail.backends.console.EmailBackend"
 )
 EMAIL_HOST = env("EMAIL_HOST", default="")
 EMAIL_PORT = env.int("EMAIL_PORT", default=587)
