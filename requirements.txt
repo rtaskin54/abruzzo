@@ -1,13 +1,13 @@
 # --- Core ---
-Django>=5.1,<6.0
+Django>=5.2.17,<6.0
 django-environ>=0.11,<1.0
 django-htmx>=1.17
 django-filter>=24.1
-Pillow>=10.2
+Pillow>=13.0
 easy-thumbnails>=2.8
 
 # --- Trendyol scraper (one-time bootstrap) ---
-requests>=2.31
+requests>=2.33
 beautifulsoup4>=4.12
 
 # --- Dev / lint (not needed at runtime) ---
@@ -16,6 +16,6 @@ flake8>=7.0
 # --- Production / deploy ---
 psycopg2-binary>=2.9
 whitenoise>=6.6
-gunicorn>=21.2
+gunicorn>=22.0
 django-storages>=1.14
 boto3>=1.34
