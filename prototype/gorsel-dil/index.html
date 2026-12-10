@@ -1,0 +1,338 @@
+<!doctype html>
+<!--
+  PROTOTYPE — at, main'e girmez.
+  Soru: Yeni Demo'nun görsel dili ne olacak? (wayfinder bileti #18)
+  Plan: ana sayfa + ürün kartı için 3 yapısal olarak farklı yön, tek sayfada ?variant=A|B|C ile.
+  Çalıştır (repo kökünden; file:// ile CDN görselleri yüklenmiyor):
+    python -m http.server 8090   →  http://127.0.0.1:8090/prototype/gorsel-dil/?variant=A
+  Varsayılan telefon çerçevesi (390px). "D" tuşu = tam genişlik. ←/→ = yön değiştir.
+-->
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROTOTYPE · Görsel dil</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=Archivo:wght@400;600;800;900&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="data.js"></script>
+<style>
+  body{margin:0;background:#d9d9d9}
+  #frame{margin:0 auto;background:#fff;min-height:100vh;transition:max-width .2s}
+  #frame.phone{max-width:390px;box-shadow:0 0 0 1px #0002,0 20px 60px #0003}
+  .noscroll::-webkit-scrollbar{display:none}.noscroll{scrollbar-width:none}
+  .clamp2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .clamp1{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+  #proto-bar{font-family:ui-monospace,Menlo,monospace}
+</style>
+</head>
+<body>
+<div id="frame" class="phone"></div>
+
+<!-- Prototip anahtarı: tasarımın parçası değil -->
+<div id="proto-bar" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[999] bg-black text-white rounded-2xl shadow-2xl px-2 py-2 text-xs flex flex-col items-center gap-1 max-w-[95vw]">
+  <div class="flex items-center gap-2">
+    <button id="prev" class="px-3 py-1 rounded-lg bg-white/10 hover:bg-white/25">←</button>
+    <span id="label" class="font-semibold whitespace-nowrap"></span>
+    <button id="next" class="px-3 py-1 rounded-lg bg-white/10 hover:bg-white/25">→</button>
+    <button id="width" class="ml-1 px-2 py-1 rounded-lg bg-white/10 hover:bg-white/25" title="D">📱/🖥</button>
+  </div>
+  <div id="tokens" class="text-[10px] text-white/70 text-center px-2"></div>
+</div>
+
+<script>
+const P = window.PRODUCTS, C = window.CATS;
+const tl = n => n.toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' TL';
+const pct = p => p.op ? Math.round((1 - p.p / p.op) * 100) : 0;
+const LOGO = '../../brand-assets/Logo.webp';
+const heart = (cls='w-5 h-5') => `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.5-9.3C1 8.2 3.4 4.5 7 4.5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.6 0 6 3.7 4.5 7.2C19.5 16.4 12 21 12 21z"/></svg>`;
+const bag = (cls='w-5 h-5') => `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path d="M5 8h14l-1 13H6L5 8z"/><path d="M9 8V6a3 3 0 016 0v2"/></svg>`;
+const search = (cls='w-5 h-5') => `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>`;
+const menu = (cls='w-6 h-6') => `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>`;
+const by = slug => P.filter(p => p.cs === slug);
+const sale = P.filter(p => p.op);
+
+/* ───────────── A · EDİTORYAL / SAKİN ─────────────
+   Krem zemin, serif başlık, bol boşluk. Pembe yalnızca logoda ve küçük vurgularda.
+   Ana sayfa: tam ekran kapak → kategori "dergi" blokları → seçki ızgarası.
+   Kart: çerçevesiz, 2:3 görsel, altında küçük metin, kalp görselin üstünde. */
+function VariantA(){
+  const card = p => `
+    <a class="block group">
+      <div class="relative aspect-[2/3] bg-[#ece6dd] overflow-hidden">
+        <img src="${p.img}" class="w-full h-full object-cover" loading="lazy">
+        <button class="absolute top-2 right-2 text-[#2b2622]/80">${heart('w-5 h-5')}</button>
+        ${p.n ? `<span class="absolute bottom-2 left-2 text-[10px] tracking-[.2em] uppercase bg-[#f6f2ec] px-2 py-0.5">Yeni</span>`:''}
+      </div>
+      <p class="mt-2 text-[13px] leading-snug text-[#2b2622] clamp2">${p.t}</p>
+      <p class="mt-1 text-[13px] text-[#2b2622]">${p.op ? `<span class="text-[#E82267]">${tl(p.p)}</span> <s class="text-[#8a8178] ml-1">${tl(p.op)}</s>` : tl(p.p)}</p>
+    </a>`;
+  const hero = P.find(p => p.cs==='kazak-triko') || P[0];
+  return `
+  <div style="font-family:Inter,sans-serif" class="bg-[#f6f2ec] text-[#2b2622] min-h-screen pb-28">
+    <div class="text-center text-[11px] tracking-[.15em] uppercase py-2 border-b border-[#2b2622]/10">750 TL üzeri ücretsiz kargo</div>
+    <header class="sticky top-0 z-10 bg-[#f6f2ec]/95 backdrop-blur flex items-center justify-between px-4 h-14">
+      <button>${menu()}</button>
+      <div class="flex items-center gap-2"><img src="${LOGO}" class="w-6 h-6"><span style="font-family:'Instrument Serif'" class="text-2xl tracking-wide">Abruzzo</span></div>
+      <div class="flex gap-3">${search()}${bag()}</div>
+    </header>
+    <section class="relative">
+      <img src="${hero.img}" class="w-full aspect-[3/4] object-cover">
+      <div class="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent"></div>
+      <div class="absolute bottom-0 left-0 right-0 p-6 text-white">
+        <p class="text-[11px] tracking-[.25em] uppercase">Kış 2026</p>
+        <h1 style="font-family:'Instrument Serif'" class="text-5xl leading-[1] mt-2">Sarmalayan<br><i>sıcaklık</i></h1>
+        <a class="inline-block mt-4 text-sm border-b border-white pb-0.5">Triko koleksiyonu →</a>
+      </div>
+    </section>
+    <section class="px-4 pt-12">
+      <h2 style="font-family:'Instrument Serif'" class="text-3xl">Kategoriler</h2>
+      <div class="mt-5 space-y-8">
+        ${C.slice(0,4).map((c,i)=>`
+          <a class="grid grid-cols-2 gap-4 items-end">
+            <img src="${c.img}" class="w-full aspect-[3/4] object-cover ${i%2?'order-2':''}">
+            <div class="${i%2?'order-1 text-right':''}">
+              <p class="text-[10px] tracking-[.2em] uppercase text-[#8a8178]">${String(i+1).padStart(2,'0')} · ${c.count} ürün</p>
+              <h3 style="font-family:'Instrument Serif'" class="text-2xl mt-1">${c.name}</h3>
+              <p class="text-xs text-[#5d554d] mt-2 leading-relaxed">${c.desc.split(/[.—]/)[0]}.</p>
+            </div>
+          </a>`).join('')}
+      </div>
+      <div class="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-sm">${C.slice(4).map(c=>`<a class="border-b border-[#2b2622]/30">${c.name}</a>`).join('')}</div>
+    </section>
+    <section class="px-4 pt-14">
+      <div class="flex items-baseline justify-between">
+        <h2 style="font-family:'Instrument Serif'" class="text-3xl">Öne çıkanlar</h2>
+        <a class="text-xs border-b border-current">Tümü</a>
+      </div>
+      <div class="grid grid-cols-2 gap-x-3 gap-y-8 mt-5">${P.filter(p=>p.ft).slice(0,8).map(card).join('')}</div>
+    </section>
+    <section class="mx-4 mt-14 border-t border-[#2b2622]/15 pt-8 text-center">
+      <p style="font-family:'Instrument Serif'" class="text-2xl italic">Trendyol'daki Abruzzo, şimdi kendi evinde.</p>
+    </section>
+  </div>`;
+}
+
+/* ───────────── B · MARKA PEMBESİ / ENERJİK ─────────────
+   Logodaki pembe birincil renk, kalın grotesk, logodaki eğik çizgiler şekil dili.
+   Ana sayfa: arama çubuğu → yuvarlak kategori şeritleri → kampanya bandı → yatay kaydırmalı raflar.
+   Kart: beyaz, yuvarlatılmış, indirim rozeti, "sepete ekle" butonu kartta. Trendyol alıcısına tanıdık. */
+function VariantB(){
+  const pink='#E82267';
+  const card = (p,w='') => `
+    <a class="block bg-white rounded-xl overflow-hidden ring-1 ring-black/5 ${w}">
+      <div class="relative aspect-[3/4] bg-neutral-100">
+        <img src="${p.img}" class="w-full h-full object-cover" loading="lazy">
+        <button class="absolute top-2 right-2 w-8 h-8 rounded-full bg-white shadow grid place-items-center text-neutral-700">${heart('w-4 h-4')}</button>
+        ${p.op ? `<span class="absolute top-2 left-0 text-white text-[11px] font-extrabold pl-2 pr-3 py-1" style="background:${pink};clip-path:polygon(0 0,100% 0,85% 100%,0 100%)">%${pct(p)}</span>`:''}
+        ${p.n ? `<span class="absolute bottom-2 left-2 bg-black text-white text-[10px] font-bold px-2 py-0.5 rounded">YENİ</span>`:''}
+      </div>
+      <div class="p-2.5">
+        <p class="text-[12px] text-neutral-700 leading-tight clamp2 h-[2.4em]"><b class="text-black">Abruzzo</b> ${p.t}</p>
+        <div class="mt-1.5 flex items-end justify-between">
+          <div>${p.op?`<s class="block text-[11px] text-neutral-400">${tl(p.op)}</s>`:''}<span class="font-extrabold text-[15px]" style="color:${p.op?pink:'#111'}">${tl(p.p)}</span></div>
+          <button class="w-8 h-8 rounded-lg text-white grid place-items-center text-lg font-bold" style="background:${pink}">+</button>
+        </div>
+      </div>
+    </a>`;
+  const shelf = (title, items) => `
+    <section class="pt-6">
+      <div class="flex items-center justify-between px-4"><h2 class="text-lg font-black">${title}</h2><a class="text-xs font-semibold" style="color:${pink}">Tümünü gör ›</a></div>
+      <div class="flex gap-3 overflow-x-auto noscroll px-4 mt-3 snap-x">${items.map(p=>card(p,'w-[44%] shrink-0 snap-start')).join('')}</div>
+    </section>`;
+  return `
+  <div style="font-family:Archivo,sans-serif" class="bg-[#f5f5f5] text-neutral-900 min-h-screen pb-28">
+    <header class="sticky top-0 z-10" style="background:${pink}">
+      <div class="flex items-center justify-between px-4 h-14 text-white">
+        <div class="flex items-center gap-2"><div class="w-8 h-8 bg-white rounded-md grid place-items-center"><img src="${LOGO}" class="w-6 h-6"></div><span class="font-black text-xl tracking-tight">ABRUZZO</span></div>
+        <div class="flex gap-4">${heart()}${bag()}</div>
+      </div>
+      <div class="px-4 pb-3"><div class="bg-white rounded-lg h-10 flex items-center gap-2 px-3 text-neutral-400 text-sm">${search('w-4 h-4')} Sweatshirt, triko, tayt ara…</div></div>
+    </header>
+    <nav class="flex gap-4 overflow-x-auto noscroll px-4 py-4 bg-white">
+      ${C.map(c=>`<a class="shrink-0 w-16 text-center"><div class="w-16 h-16 rounded-full p-0.5" style="background:conic-gradient(${pink},#ff9a3c,${pink})"><img src="${c.img}" class="w-full h-full rounded-full object-cover border-2 border-white"></div><p class="text-[11px] font-semibold mt-1 leading-tight">${c.name}</p></a>`).join('')}
+    </nav>
+    <section class="mx-4 mt-4 rounded-2xl overflow-hidden relative text-white" style="background:${pink}">
+      <div class="absolute inset-0 opacity-25" style="background:repeating-linear-gradient(135deg,transparent 0 22px,#fff 22px 30px)"></div>
+      <div class="relative flex">
+        <div class="p-5 flex-1">
+          <p class="text-xs font-bold bg-black inline-block px-2 py-0.5 -skew-x-12">SEZON İNDİRİMİ</p>
+          <h1 class="text-3xl font-black leading-none mt-2">Triko ve<br>sweatshirtte<br>%40'a varan</h1>
+          <button class="mt-3 bg-white text-black text-sm font-bold px-4 py-2 rounded-lg">Alışverişe başla</button>
+        </div>
+        <img src="${(by('kazak-triko')[1]||P[1]).img}" class="w-[40%] object-cover" style="clip-path:polygon(25% 0,100% 0,100% 100%,0 100%)">
+      </div>
+    </section>
+    <div class="mx-4 mt-3 grid grid-cols-3 gap-2 text-[11px] font-semibold text-center">
+      <div class="bg-white rounded-lg py-2">🚚 750 TL üzeri<br>ücretsiz kargo</div>
+      <div class="bg-white rounded-lg py-2">↩︎ 14 gün<br>kolay iade</div>
+      <div class="bg-white rounded-lg py-2">💵 Kapıda<br>ödeme</div>
+    </div>
+    ${shelf('🔥 İndirimdekiler', sale.slice(0,8))}
+    ${shelf('Yeni sezon triko', by('kazak-triko'))}
+    <section class="pt-6 px-4">
+      <h2 class="text-lg font-black">Sana özel seçtiklerimiz</h2>
+      <div class="grid grid-cols-2 gap-3 mt-3">${P.filter(p=>p.ft).slice(0,6).map(p=>card(p)).join('')}</div>
+    </section>
+  </div>`;
+}
+
+/* ───────────── C · MONOKROM KATALOG ─────────────
+   Siyah-beyaz, Space Grotesk, büyük harf etiketler. Kapak yok: ürün akışı ilk ekranda.
+   Ana sayfa: kalın sözcük-logo → yapışkan kategori sekmeleri → aralıksız 2 sütun ızgara, araya tam genişlik tek ürün.
+   Kart: kenardan kenara görsel, altında tek satır ad + fiyat; pembe yalnızca indirimli fiyatta. */
+function VariantC(){
+  const pink='#E82267';
+  const card = p => `
+    <a class="block bg-white">
+      <div class="relative aspect-[3/4] bg-neutral-100"><img src="${p.img}" class="w-full h-full object-cover" loading="lazy">
+        ${p.op?`<span class="absolute bottom-0 left-0 bg-white text-[10px] font-bold px-1.5 py-0.5" style="color:${pink}">−%${pct(p)}</span>`:''}
+      </div>
+      <div class="px-2 pt-1.5 pb-3">
+        <div class="flex justify-between gap-2"><p class="text-[11px] uppercase tracking-wide clamp1">${p.t}</p><span class="shrink-0">${heart('w-4 h-4')}</span></div>
+        <p class="text-[12px] font-bold mt-0.5">${p.op?`<span style="color:${pink}">${tl(p.p)}</span> <s class="font-normal text-neutral-400">${tl(p.op)}</s>`:tl(p.p)}</p>
+      </div>
+    </a>`;
+  const feat = P.filter(p=>p.ft);
+  const big = p => `
+    <a class="col-span-2 block relative bg-black text-white">
+      <img src="${p.img}" class="w-full aspect-[4/5] object-cover opacity-90">
+      <div class="absolute left-0 right-0 bottom-0 p-3 flex justify-between items-end bg-gradient-to-t from-black/70">
+        <div><p class="text-[10px] uppercase tracking-[.2em]">${p.c}</p><p class="text-sm font-bold uppercase clamp1">${p.t}</p></div>
+        <p class="text-sm font-bold">${tl(p.p)}</p>
+      </div>
+    </a>`;
+  const grid = [...feat.slice(0,4).map(card), big(feat[4]||P[4]), ...feat.slice(5,9).map(card), big(P.find(p=>p.cs==='pantolon')||P[9]), ...P.filter(p=>!p.ft).slice(0,6).map(card)];
+  return `
+  <div style="font-family:'Space Grotesk',sans-serif" class="bg-white text-black min-h-screen pb-28">
+    <header class="sticky top-0 z-10 bg-white border-b border-black">
+      <div class="flex items-center justify-between px-3 h-12">
+        <button class="text-[11px] font-bold uppercase tracking-widest">Menü</button>
+        <span class="text-[22px] font-bold tracking-[.35em] pl-[.35em]">ABRUZZO</span>
+        <div class="flex gap-3 text-[11px] font-bold uppercase tracking-widest">${search('w-4 h-4')}<span>Sepet(0)</span></div>
+      </div>
+      <nav class="flex overflow-x-auto noscroll border-t border-black text-[11px] font-bold uppercase tracking-wider">
+        <a class="px-3 py-2.5 bg-black text-white shrink-0">Tümü</a>
+        ${C.map(c=>`<a class="px-3 py-2.5 shrink-0 border-l border-black">${c.name}</a>`).join('')}
+      </nav>
+    </header>
+    <div class="px-3 py-3 flex justify-between items-center text-[11px] uppercase tracking-wider">
+      <span><b>406</b> ürün · Kış 2026</span>
+      <span class="flex gap-3 font-bold"><a>Filtre +</a><a>Sırala ↓</a></span>
+    </div>
+    <div class="grid grid-cols-2 gap-px bg-black/15 border-y border-black/15">${grid.join('')}</div>
+    <footer class="mt-0 bg-black text-white px-3 py-8">
+      <div class="flex items-center gap-2"><img src="${LOGO}" class="w-8 h-8"><span class="font-bold tracking-[.3em]">ABRUZZO</span></div>
+      <p class="text-[11px] uppercase tracking-wider text-white/60 mt-3">Kapıda ödeme · Havale/EFT · Kartla ödeme<br>750 TL üzeri ücretsiz kargo</p>
+    </footer>
+  </div>`;
+}
+
+/* ───────────── D · SEÇİLEN KARIŞIM (A tabanı + B'den kategori şeridi ve güven bandı) ─────────────
+   Belirteçler CSS değişkeni olarak; gerçek app.css'e taşınacak olan bunlar. */
+function VariantD(){
+  const card = p => `
+    <a class="block">
+      <div class="relative aspect-[3/4] overflow-hidden" style="background:var(--surface)">
+        <img src="${p.img}" class="w-full h-full object-cover" loading="lazy">
+        <button class="absolute top-2 right-2 w-8 h-8 grid place-items-center rounded-full bg-[var(--bg)]/80" style="color:var(--ink)">${heart('w-4 h-4')}</button>
+        ${p.op ? `<span class="absolute bottom-2 left-2 text-[10px] font-semibold tracking-[.1em] text-white px-2 py-0.5" style="background:var(--accent)">%${pct(p)}</span>`
+               : p.n ? `<span class="absolute bottom-2 left-2 text-[10px] tracking-[.2em] uppercase px-2 py-0.5" style="background:var(--bg)">Yeni</span>`:''}
+      </div>
+      <p class="mt-2 text-[13px] leading-snug clamp2">${p.t}</p>
+      <p class="mt-1 text-[14px] font-medium">${p.op ? `<span style="color:var(--accent)">${tl(p.p)}</span> <s class="font-normal text-[12px] ml-1" style="color:var(--muted)">${tl(p.op)}</s>` : tl(p.p)}</p>
+    </a>`;
+  const hero = P.find(p => p.cs==='kazak-triko') || P[0];
+  const serif = `style="font-family:'Instrument Serif'"`;
+  return `
+  <div style="font-family:Inter,sans-serif;--bg:#F6F2EC;--surface:#ECE6DD;--ink:#2B2622;--muted:#8A8178;--ink-2:#5D554D;--line:rgba(43,38,34,.12);--accent:#E82267;background:var(--bg);color:var(--ink)" class="min-h-screen pb-28">
+    <div class="text-center text-[11px] tracking-[.15em] uppercase py-2 text-white" style="background:var(--ink)">750 TL üzeri ücretsiz kargo</div>
+    <header class="sticky top-0 z-10 backdrop-blur flex items-center justify-between px-4 h-14 border-b" style="background:rgba(246,242,236,.95);border-color:var(--line)">
+      <button>${menu()}</button>
+      <div class="flex items-center gap-2"><img src="${LOGO}" class="w-7 h-7"><span ${serif} class="text-[26px] leading-none">Abruzzo</span></div>
+      <div class="flex gap-3">${search()}${bag()}</div>
+    </header>
+    <nav class="flex gap-4 overflow-x-auto noscroll px-4 py-4">
+      ${C.map(c=>`<a class="shrink-0 w-[68px] text-center"><div class="w-[68px] h-[68px] rounded-full p-[2px] border" style="border-color:var(--ink)"><img src="${c.img}" class="w-full h-full rounded-full object-cover"></div><p class="text-[11px] mt-1.5 leading-tight">${c.name}</p></a>`).join('')}
+    </nav>
+    <section class="relative mx-4">
+      <img src="${hero.img}" class="w-full aspect-[4/5] object-cover">
+      <div class="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent"></div>
+      <div class="absolute bottom-0 left-0 right-0 p-5 text-white">
+        <p class="text-[11px] tracking-[.25em] uppercase">Kış 2026</p>
+        <h1 ${serif} class="text-[44px] leading-[1] mt-2">Sarmalayan<br><i>sıcaklık</i></h1>
+        <a class="inline-block mt-4 text-sm bg-white px-4 py-2" style="color:var(--ink)">Triko koleksiyonu →</a>
+      </div>
+    </section>
+    <div class="mx-4 mt-4 grid grid-cols-3 text-center text-[11px] leading-tight border-y py-3" style="border-color:var(--line);color:var(--ink-2)">
+      <div>Ücretsiz kargo<br><b style="color:var(--ink)">750 TL üzeri</b></div>
+      <div class="border-x" style="border-color:var(--line)">Kolay iade<br><b style="color:var(--ink)">14 gün</b></div>
+      <div>Kapıda ödeme<br><b style="color:var(--ink)">+ Havale / Kart</b></div>
+    </div>
+    <section class="px-4 pt-12">
+      <div class="flex items-baseline justify-between">
+        <h2 ${serif} class="text-[32px] leading-none">Öne çıkanlar</h2>
+        <a class="text-xs border-b border-current">Tümü</a>
+      </div>
+      <div class="grid grid-cols-2 gap-x-3 gap-y-8 mt-5">${P.filter(p=>p.ft).slice(0,6).map(card).join('')}</div>
+    </section>
+    <section class="px-4 pt-14">
+      <h2 ${serif} class="text-[32px] leading-none">Kategoriler</h2>
+      <div class="mt-5 space-y-8">
+        ${C.slice(0,3).map((c,i)=>`
+          <a class="grid grid-cols-2 gap-4 items-end">
+            <img src="${c.img}" class="w-full aspect-[3/4] object-cover ${i%2?'order-2':''}">
+            <div class="${i%2?'order-1 text-right':''}">
+              <p class="text-[10px] tracking-[.2em] uppercase" style="color:var(--muted)">${c.count} ürün</p>
+              <h3 ${serif} class="text-[24px] mt-1">${c.name}</h3>
+              <p class="text-xs mt-2 leading-relaxed" style="color:var(--ink-2)">${c.desc.split(/[.—]/)[0]}.</p>
+            </div>
+          </a>`).join('')}
+      </div>
+    </section>
+    <section class="px-4 pt-14">
+      <div class="flex items-baseline justify-between">
+        <h2 ${serif} class="text-[32px] leading-none">İndirimdekiler</h2>
+        <a class="text-xs border-b border-current">Tümü</a>
+      </div>
+      <div class="grid grid-cols-2 gap-x-3 gap-y-8 mt-5">${sale.slice(0,4).map(card).join('')}</div>
+    </section>
+    <footer class="mt-14 px-4 py-8 text-white" style="background:var(--ink)">
+      <div class="flex items-center gap-2"><img src="${LOGO}" class="w-7 h-7"><span ${serif} class="text-2xl">Abruzzo</span></div>
+      <p class="text-xs text-white/60 mt-3">Kapıda ödeme · Havale/EFT · Kartla ödeme</p>
+    </footer>
+  </div>`;
+}
+
+const VARIANTS = {
+  D: {name:'Seçilen: A + B karışımı', fn:VariantD, tokens:'Instrument Serif (başlık) + Inter (arayüz) · zemin #F6F2EC, yüzey #ECE6DD, mürekkep #2B2622, soluk #8A8178, vurgu #E82267 · kart 3:4 çerçevesiz · kenar 16px, ızgara 12px'},
+  A: {name:'Editoryal / sakin', fn:VariantA, tokens:'Instrument Serif + Inter · krem #F6F2EC / mürekkep #2B2622 · pembe yalnız vurgu · kart: çerçevesiz 2:3'},
+  B: {name:'Marka pembesi / enerjik', fn:VariantB, tokens:'Archivo 800–900 · pembe #E82267 birincil / gri #F5F5F5 zemin · eğik kesikler · kart: yuvarlak, rozet, + butonu'},
+  C: {name:'Monokrom katalog', fn:VariantC, tokens:'Space Grotesk · siyah/beyaz, 1px çizgi · pembe yalnız indirim · kart: aralıksız ızgara 3:4, tek satır ad'},
+};
+const keys = Object.keys(VARIANTS);
+const url = new URL(location.href);
+let cur = keys.includes(url.searchParams.get('variant')) ? url.searchParams.get('variant') : 'D';
+function render(){
+  const v = VARIANTS[cur];
+  document.getElementById('frame').innerHTML = v.fn();
+  document.getElementById('label').textContent = `${cur} (${v.name})`;
+  document.getElementById('tokens').textContent = v.tokens;
+  url.searchParams.set('variant', cur); history.replaceState(null,'',url);
+  window.scrollTo(0,0);
+}
+const step = d => { cur = keys[(keys.indexOf(cur)+d+keys.length)%keys.length]; render(); };
+const toggleWidth = () => document.getElementById('frame').classList.toggle('phone');
+document.getElementById('prev').onclick = () => step(-1);
+document.getElementById('next').onclick = () => step(1);
+document.getElementById('width').onclick = toggleWidth;
+addEventListener('keydown', e => {
+  if (e.target.closest('input,textarea,[contenteditable]')) return;
+  if (e.key==='ArrowLeft') step(-1);
+  if (e.key==='ArrowRight') step(1);
+  if (e.key==='d'||e.key==='D') toggleWidth();
+});
+render();
+</script>
+</body>
+</html>
