@@ -1,0 +1,486 @@
+<!doctype html>
+<!--
+  PROTOTYPE — throwaway, never merged into main.
+  Question: How should product detail → cart → checkout → order confirmation look in the new design? (wayfinder ticket #19)
+  Plan: 3 structurally different flows on one page, ?variant=A|B|C. Visual language comes from the #18 decision (A-based mix).
+    A · Page by page   : swipe gallery, sticky "Sepete ekle", cart page, single-page checkout, iyzico = full-page redirect
+    B · Drawers        : stacked gallery, size bottom sheet, cart drawer, step-by-step checkout, iyzico = embedded in the page
+    C · Single checkout: thumbnail gallery, specs open by default, cart + checkout on one page, iyzico = popup
+  Run (from the repo root): python -m http.server 8090 → http://127.0.0.1:8090/prototype/urun-sepet-odeme/?variant=A
+  ←/→ = switch variant · "D" = phone/full width. No persistence; reload resets the state.
+  Data: 6 real products from the fixture, photos from R2 (data.js/img). For the demo only, 2XL is marked "Tükendi" and S "Son 2".
+-->
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROTOTYPE · Ürün → Sepet → Ödeme</title>
+<script src="https://cdn.tailwindcss.com?plugins=container-queries"></script>
+<script>
+tailwind.config={theme:{extend:{colors:{bg:'#F6F2EC',surface:'#ECE6DD',ink:'#2B2622',ink2:'#5D554D',muted:'#8A8178',accent:'#E82267',line:'rgba(43,38,34,.12)'},fontFamily:{serif:['"Instrument Serif"','serif'],sans:['Inter','sans-serif']}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="data.js"></script>
+<style>
+  html,body{margin:0;height:100%;background:#cfcfcf}
+  #frame{position:relative;margin:0 auto;height:100vh;background:#F6F2EC;transform:translateZ(0);overflow:hidden}
+  #frame.phone{max-width:390px;box-shadow:0 0 0 1px #0002,0 20px 60px #0003}
+  #scroll{height:100%;overflow-y:auto}
+  .noscroll::-webkit-scrollbar{display:none}.noscroll{scrollbar-width:none}
+  .clamp2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .lbl{font-size:10px;letter-spacing:.18em;text-transform:uppercase}
+  details>summary{list-style:none;cursor:pointer}details>summary::-webkit-details-marker{display:none}
+  details[open] .chev{transform:rotate(180deg)}
+  @keyframes shake{0%,100%{transform:none}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}.shake{animation:shake .25s 2}
+  @keyframes up{from{transform:translateY(100%)}to{transform:none}}.up{animation:up .2s ease-out}
+  @keyframes left{from{transform:translateX(100%)}to{transform:none}}.left{animation:left .2s ease-out}
+  #proto-bar{font-family:ui-monospace,Menlo,monospace}
+</style>
+</head>
+<body class="font-sans text-ink">
+<div id="frame" class="phone"><div id="scroll" class="@container"></div><div id="overlay"></div></div>
+
+<!-- Prototype switcher: not part of the design. Sits bottom-left, outside the phone frame. -->
+<div id="proto-bar" class="fixed bottom-4 left-4 z-[999] bg-black text-white rounded-2xl shadow-2xl p-3 text-xs w-[300px] space-y-2">
+  <div class="flex items-center gap-2">
+    <button id="prev" class="px-3 py-1 rounded-lg bg-white/10 hover:bg-white/25">←</button>
+    <span id="label" class="font-semibold flex-1 text-center"></span>
+    <button id="next" class="px-3 py-1 rounded-lg bg-white/10 hover:bg-white/25">→</button>
+    <button id="width" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/25" title="D">📱/🖥</button>
+  </div>
+  <div id="jump" class="flex flex-wrap gap-1"></div>
+  <div id="state" class="text-[10px] text-white/75 leading-relaxed"></div>
+</div>
+
+<script>
+/* ───────── data and state (memory only) ───────── */
+const P = window.PRODUCTS;
+P[0].sizes.forEach(s=>{ if(s.n==='2XL') s.s=0; if(s.n==='S') s.s=2; });   // fake stock states for the demo
+const ORDER=['XS','S','M','L','XL','2XL','3XL','S/M','M/L','M/XL','L/XL','STD'];
+const sortSizes = a => [...a].sort((x,y)=>{const i=ORDER.indexOf(x.n),j=ORDER.indexOf(y.n);if(i>-1&&j>-1)return i-j;if(!isNaN(x.n)&&!isNaN(y.n))return x.n-y.n;return x.n.localeCompare(y.n,'tr')});
+P.forEach(p=>{ const seen=new Set(); p.sizes=sortSizes(p.sizes.filter(s=>!seen.has(s.n)&&seen.add(s.n))); });
+const byId = id => P.find(p=>p.id==id);
+const ADDR=[
+  {t:'Ev',n:'Ayşe Yılmaz',l:'Moda Cad. No:12 D:4',d:'Kadıköy',c:'İstanbul',ph:'0532 000 00 00'},
+  {t:'İş',n:'Ayşe Yılmaz',l:'Büyükdere Cad. No:185 Kat:7',d:'Şişli',c:'İstanbul',ph:'0532 000 00 00'},
+];
+const FREE=750, SHIP=49.90, COD=29.90;
+const S = { cart:[{id:P[2].id,size:P[2].sizes[1].n,q:1}], sel:{}, need:null, addr:0, pay:'kart', terms:true,
+            order:null, err:null, toast:null, sheet:false, drawer:false, step:1, popup:false, embed:false,
+            member:true, summary:false, allSpecs:false, gi:0 };
+
+const tl = n => n.toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+' TL';
+const pct = p => p.op ? Math.round((1-p.p/p.op)*100) : 0;
+const sub = () => S.cart.reduce((a,i)=>a+byId(i.id).p*i.q,0);
+const ship = () => sub()>=FREE||!S.cart.length ? 0 : SHIP;
+const cod = () => S.pay==='kapida' ? COD : 0;
+const total = () => sub()+ship()+cod();
+const count = () => S.cart.reduce((a,i)=>a+i.q,0);
+
+/* ───────── icons ───────── */
+const ic = {
+  heart:(c='w-5 h-5')=>`<svg class="${c}" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.5-9.3C1 8.2 3.4 4.5 7 4.5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.6 0 6 3.7 4.5 7.2C19.5 16.4 12 21 12 21z"/></svg>`,
+  bag:(c='w-5 h-5')=>`<svg class="${c}" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path d="M5 8h14l-1 13H6L5 8z"/><path d="M9 8V6a3 3 0 016 0v2"/></svg>`,
+  search:(c='w-5 h-5')=>`<svg class="${c}" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>`,
+  menu:(c='w-6 h-6')=>`<svg class="${c}" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>`,
+  back:(c='w-5 h-5')=>`<svg class="${c}" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>`,
+  lock:(c='w-3.5 h-3.5')=>`<svg class="${c}" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>`,
+  x:(c='w-5 h-5')=>`<svg class="${c}" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>`,
+  chev:(c='w-4 h-4 chev transition')=>`<svg class="${c}" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>`,
+  check:(c='w-5 h-5')=>`<svg class="${c}" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>`,
+};
+
+/* ───────── shared parts (header, price, summary, confirmation) ───────── */
+const LOGO='../../brand-assets/Logo.webp';
+const logo = () => `<a onclick="go('#/urun/${P[0].id}')" class="flex items-center gap-2 cursor-pointer"><img src="${LOGO}" class="w-6 h-6"><span class="font-serif text-2xl tracking-wide">Abruzzo</span></a>`;
+const header = (bagAction="go('#/sepet')") => `
+  <div class="bg-ink text-bg text-center lbl py-2">${FREE} TL üzeri ücretsiz kargo</div>
+  <header class="sticky top-0 z-20 bg-bg/95 backdrop-blur flex items-center justify-between px-4 h-14 border-b border-line">
+    <button>${ic.menu()}</button>${logo()}
+    <div class="flex gap-3 items-center">${ic.search()}
+      <button onclick="${bagAction}" class="relative">${ic.bag()}${count()?`<span class="absolute -top-1.5 -right-2 bg-ink text-bg text-[9px] w-4 h-4 rounded-full grid place-items-center">${count()}</span>`:''}</button></div>
+  </header>`;
+const price = (p,big) => p.op
+  ? `<span class="text-accent">${tl(p.p)}</span> <s class="text-muted ${big?'text-sm':''} ml-1">${tl(p.op)}</s> <span class="ml-1 bg-accent text-white text-[10px] px-1.5 py-0.5 align-middle">%${pct(p)}</span>`
+  : tl(p.p);
+const shipBar = () => { const left=FREE-sub(); return left>0
+  ? `<div class="text-xs text-ink2">Ücretsiz kargo için <b class="text-ink">${tl(left)}</b> daha ekleyin</div><div class="h-[3px] bg-line mt-2"><div class="h-full bg-ink" style="width:${Math.min(100,sub()/FREE*100)}%"></div></div>`
+  : `<div class="text-xs text-ink2 flex items-center gap-1">${ic.check('w-4 h-4')} Kargo ücretsiz</div>`; };
+const sumRows = () => `
+  <div class="space-y-1.5 text-sm">
+    <div class="flex justify-between"><span class="text-ink2">Ara toplam</span><span>${tl(sub())}</span></div>
+    <div class="flex justify-between"><span class="text-ink2">Kargo</span><span>${ship()?tl(ship()):'Ücretsiz'}</span></div>
+    ${cod()?`<div class="flex justify-between"><span class="text-ink2">Kapıda ödeme farkı</span><span>${tl(cod())}</span></div>`:''}
+    <div class="flex justify-between pt-2 mt-2 border-t border-line font-semibold"><span>Toplam</span><span>${tl(total())}</span></div>
+  </div>`;
+const qtyCtl = i => `<div class="inline-flex items-center border border-line h-8"><button class="w-8" onclick="qty(${i},-1)">−</button><span class="w-6 text-center text-sm">${S.cart[i].q}</span><button class="w-8" onclick="qty(${i},1)">+</button></div>`;
+const cartRow = (it,i,small) => { const p=byId(it.id); return `
+  <div class="flex gap-3 py-4 border-b border-line">
+    <img src="${p.imgs[0]}" class="${small?'w-16':'w-20'} aspect-[3/4] object-cover bg-surface shrink-0">
+    <div class="flex-1 min-w-0">
+      <p class="text-[13px] leading-snug clamp2">${p.t}</p>
+      <p class="text-xs text-muted mt-1">Beden: ${it.size}</p>
+      <div class="flex items-center justify-between mt-2">${qtyCtl(i)}<span class="text-sm">${tl(p.p*it.q)}</span></div>
+    </div>
+    <button onclick="rm(${i})" class="self-start text-muted">${ic.x('w-4 h-4')}</button>
+  </div>`; };
+const addrCard = (a,i,name='addr') => `
+  <label class="flex gap-3 p-3 border ${S.addr===i?'border-ink':'border-line'} cursor-pointer">
+    <input type="radio" name="${name}" ${S.addr===i?'checked':''} onchange="S.addr=${i};render()" class="mt-1 accent-[#2B2622]">
+    <div class="text-[13px] leading-relaxed"><b class="font-medium">${a.t}</b> · ${a.n}<br><span class="text-ink2">${a.l}, ${a.d} / ${a.c}<br>${a.ph}</span></div>
+  </label>`;
+const PAYS = [
+  {k:'kart',t:'Kredi / banka kartı',d:'iyzico güvencesiyle. Kart bilgileriniz bize ulaşmaz.'},
+  {k:'havale',t:'Havale / EFT',d:'IBAN sipariş sonrası gösterilir. 24 saat içinde ödenmezse iptal olur.'},
+  {k:'kapida',t:'Kapıda ödeme',d:`Teslimatta nakit ya da kart. +${tl(COD)}`},
+];
+const payCard = (m,name='pay') => `
+  <label class="flex gap-3 p-3 border ${S.pay===m.k?'border-ink':'border-line'} cursor-pointer">
+    <input type="radio" name="${name}" ${S.pay===m.k?'checked':''} onchange="setPay('${m.k}')" class="mt-1 accent-[#2B2622]">
+    <div><p class="text-sm font-medium">${m.t}</p><p class="text-xs text-ink2 mt-0.5">${m.d}</p></div>
+  </label>`;
+const errBanner = () => S.err ? `<div class="border border-accent text-accent text-[13px] p-3 mb-4">${S.err}</div>` : '';
+const terms = () => `<label class="flex gap-2 text-xs text-ink2 items-start"><input type="checkbox" ${S.terms?'checked':''} onchange="S.terms=this.checked" class="mt-0.5 accent-[#2B2622]"><span><u>Ön bilgilendirme formu</u>'nu ve <u>mesafeli satış sözleşmesi</u>'ni okudum, onaylıyorum.</span></label>`;
+const ctaLabel = () => S.pay==='kart' ? `Ödemeye geç · ${tl(total())}` : `Siparişi onayla · ${tl(total())}`;
+
+/* The iyzico form (looks like iyzico's own page, not ours). mode: page | embed | popup */
+const iyzico = mode => `
+  <div class="${mode==='page'?'min-h-full bg-[#f4f6fb] p-5':'bg-[#f4f6fb] p-4 border border-[#d7dcea]'} font-sans text-[#1e2a4a]">
+    ${mode==='page'?`<div class="flex items-center justify-between mb-6"><span class="font-bold text-[#1e64ff] text-xl">iyzico</span><span class="text-[11px] text-[#6b7799] flex items-center gap-1">${ic.lock()} sandbox</span></div>
+      <p class="text-xs text-[#6b7799]">Abruzzo · Sipariş ${S.order?.no||''}</p><p class="text-2xl font-semibold mt-1">${tl(total())}</p>`:
+      `<div class="flex items-center justify-between mb-3"><span class="font-bold text-[#1e64ff]">iyzico</span><span class="text-[10px] text-[#6b7799] flex items-center gap-1">${ic.lock()} sandbox · ${tl(total())}</span></div>`}
+    <div class="${mode==='page'?'mt-6':''} space-y-2.5">
+      ${[['Kart üzerindeki isim','AYSE YILMAZ'],['Kart numarası','5528 7900 0000 0008']].map(([l,v])=>`<div><p class="text-[11px] text-[#6b7799]">${l}</p><div class="bg-white border border-[#d7dcea] rounded-md h-10 px-3 flex items-center text-sm">${v}</div></div>`).join('')}
+      <div class="grid grid-cols-2 gap-2">${[['Son kullanma','12/30'],['CVC','123']].map(([l,v])=>`<div><p class="text-[11px] text-[#6b7799]">${l}</p><div class="bg-white border border-[#d7dcea] rounded-md h-10 px-3 flex items-center text-sm">${v}</div></div>`).join('')}</div>
+      <div class="flex items-center justify-between text-xs text-[#6b7799] pt-1"><span>Taksit</span><span>Tek çekim</span></div>
+      <button onclick="iyziPay(true)" class="w-full h-11 rounded-md bg-[#1e64ff] text-white font-semibold text-sm mt-2">Öde (3D Secure)</button>
+      <button onclick="iyziPay(false)" class="w-full text-[11px] text-[#6b7799] underline">PROTOTİP: başarısız kartı dene (4111…1129)</button>
+      ${mode==='page'?`<button onclick="iyziBack()" class="w-full text-xs text-[#6b7799] mt-4">← Abruzzo'ya geri dön</button>`:''}
+    </div>
+  </div>`;
+
+const confirm = () => { const o=S.order; if(!o) return header()+`<p class="p-6 text-sm">Henüz sipariş yok.</p>`;
+  const a=ADDR[o.addr];
+  const head = {havale:['Siparişiniz alındı','Ödemeniz ulaştığında siparişiniz hazırlanacak.'],
+                kapida:['Siparişiniz alındı','Ödemeyi teslimatta yapacaksınız.'],
+                kart:['Ödemeniz alındı','Siparişiniz hazırlanıyor.']}[o.pay];
+  return header()+`
+  <div class="px-4 pt-10 pb-16 max-w-[640px] mx-auto">
+    <div class="w-12 h-12 rounded-full border border-ink grid place-items-center">${ic.check('w-6 h-6')}</div>
+    <h1 class="font-serif text-[40px] leading-[1.05] mt-5">${head[0]}</h1>
+    <p class="text-sm text-ink2 mt-2">${head[1]} Sipariş özeti <b class="text-ink">${'ayse@ornek.com'}</b> adresine gönderildi.</p>
+    <div class="mt-6 border border-line p-4 text-sm flex justify-between"><span class="text-ink2">Sipariş no</span><b class="font-medium">${o.no}</b></div>
+    ${o.pay==='havale'?`
+    <div class="mt-4 bg-surface p-4 text-[13px] space-y-2">
+      <p class="lbl text-muted">Havale bilgileri</p>
+      <p><span class="text-ink2">Alıcı:</span> Abruzzo Tekstil Ltd. Şti.</p>
+      <p><span class="text-ink2">IBAN:</span> TR00 0000 0000 0000 0000 0000 00 <u class="ml-1 text-xs">Kopyala</u></p>
+      <p><span class="text-ink2">Tutar:</span> ${tl(o.total)}</p>
+      <p><span class="text-ink2">Açıklama:</span> <b class="font-medium">${o.no}</b></p>
+      <p class="text-xs text-ink2">24 saat içinde ödenmezse sipariş iptal olur.</p>
+    </div>`:''}
+    <div class="mt-6"><p class="lbl text-muted mb-1">Ürünler</p>
+      ${o.items.map(it=>{const p=byId(it.id);return `<div class="flex gap-3 py-3 border-b border-line"><img src="${p.imgs[0]}" class="w-12 aspect-[3/4] object-cover bg-surface"><div class="flex-1 text-[13px]"><p class="clamp2">${p.t}</p><p class="text-muted text-xs mt-0.5">${it.size} · ${it.q} adet</p></div><span class="text-sm">${tl(p.p*it.q)}</span></div>`}).join('')}
+      <div class="flex justify-between text-sm font-semibold pt-3"><span>Toplam</span><span>${tl(o.total)}</span></div>
+    </div>
+    <div class="mt-6 text-[13px]"><p class="lbl text-muted mb-1">Teslimat adresi</p><p class="text-ink2">${a.n}, ${a.l}, ${a.d} / ${a.c}</p></div>
+    <div class="mt-8 grid grid-cols-2 gap-2">
+      <button class="h-12 border border-ink text-sm">Siparişlerim</button>
+      <button onclick="go('#/urun/${P[0].id}')" class="h-12 bg-ink text-bg text-sm">Alışverişe devam</button>
+    </div>
+  </div>`; };
+
+const loginGate = () => header()+`
+  <div class="px-4 pt-10 max-w-[420px] mx-auto">
+    <p class="lbl text-muted">Ödeme</p>
+    <h1 class="font-serif text-4xl mt-2">Devam etmek için giriş yapın</h1>
+    <p class="text-sm text-ink2 mt-2">Sepetiniz saklandı. Giriş yaptıktan sonra ödemeye döneceksiniz.</p>
+    <div class="mt-6 space-y-3">
+      <input class="w-full h-12 border border-line bg-transparent px-3 text-sm" placeholder="E-posta" value="ayse@ornek.com">
+      <input class="w-full h-12 border border-line bg-transparent px-3 text-sm" type="password" placeholder="Şifre" value="xxxxxxxx">
+      <button onclick="S.member=true;go('#/odeme')" class="w-full h-12 bg-ink text-bg text-sm">Giriş yap</button>
+      <button onclick="S.member=true;go('#/odeme')" class="w-full h-12 border border-ink text-sm">Yeni üyelik oluştur</button>
+    </div>
+  </div>`;
+
+const similar = (p,cols='grid-cols-2') => `
+  <section class="px-4 pt-14 pb-10 max-w-[1200px] mx-auto">
+    <h2 class="font-serif text-3xl">Bunlar da hoşunuza gidebilir</h2>
+    <div class="grid ${cols} @3xl:grid-cols-4 gap-x-3 gap-y-8 mt-5">
+      ${P.filter(x=>x.id!==p.id).slice(0,4).map(x=>`<a onclick="go('#/urun/${x.id}')" class="block cursor-pointer"><div class="relative aspect-[3/4] bg-surface"><img src="${x.imgs[0]}" class="w-full h-full object-cover">${x.op?`<span class="absolute top-2 left-2 bg-accent text-white text-[10px] px-1.5 py-0.5">%${pct(x)}</span>`:''}<span class="absolute top-2 right-2">${ic.heart()}</span></div><p class="mt-2 text-[13px] leading-snug clamp2">${x.t}</p><p class="mt-1 text-[13px]">${price(x)}</p></a>`).join('')}
+    </div>
+  </section>`;
+
+const specTable = (rows) => `<table class="w-full text-[13px]">${rows.map(([k,v])=>`<tr class="border-b border-line"><td class="py-2 pr-3 text-ink2 w-[42%] align-top">${k}</td><td class="py-2">${v}</td></tr>`).join('')}</table>`;
+const sizeChip = (p,s,cls='h-11') => { const on=S.sel[p.id]===s.n, out=!s.s; return `
+  <button ${out?'disabled':''} onclick="pick(${p.id},'${s.n}')" class="${cls} min-w-[3rem] px-2 border text-sm relative ${out?'border-line text-muted line-through':on?'border-ink bg-ink text-bg':'border-line hover:border-ink'}">${s.n}${s.s>0&&s.s<=2?`<span class="absolute -top-2 left-1/2 -translate-x-1/2 bg-bg text-accent text-[9px] px-1 whitespace-nowrap">son ${s.s}</span>`:''}</button>`; };
+
+/* ═════════════ A · PAGE BY PAGE ═════════════
+   Familiar e-commerce pattern. PDP: horizontal swipe gallery with a counter; size chips; sticky "Sepete ekle" at the bottom;
+   details collapsed into accordions. After adding: a toast at the top ("Sepete git"). Cart is its own page.
+   Checkout is a single page with numbered sections. iyzico: full-page redirect to iyzico's page (paymentPageUrl), then back. */
+const A = {
+  name:'Sayfa sayfa',
+  pdp(p){ const sel=S.sel[p.id]; return header()+`
+    <div class="@3xl:grid @3xl:grid-cols-2 @3xl:gap-10 @3xl:px-6 @3xl:pt-6 max-w-[1200px] mx-auto">
+      <div class="relative">
+        <div class="flex overflow-x-auto snap-x snap-mandatory noscroll" onscroll="document.getElementById('gn').textContent=Math.round(this.scrollLeft/this.clientWidth)+1+' / ${p.imgs.length}'">
+          ${p.imgs.map(u=>`<img src="${u}" class="w-full shrink-0 snap-center aspect-[3/4] object-cover bg-surface">`).join('')}
+        </div>
+        <span id="gn" class="absolute bottom-3 right-3 bg-bg/90 text-[11px] px-2 py-0.5">1 / ${p.imgs.length}</span>
+        <button class="absolute top-3 right-3 w-9 h-9 rounded-full bg-bg/90 grid place-items-center">${ic.heart()}</button>
+        ${p.op?`<span class="absolute top-3 left-3 bg-accent text-white text-[11px] px-2 py-0.5">%${pct(p)}</span>`:''}
+      </div>
+      <div class="px-4 pt-5 @3xl:px-0">
+        <p class="lbl text-muted">${p.cat}</p>
+        <h1 class="font-serif text-[28px] leading-[1.1] mt-1">${p.t}</h1>
+        <p class="mt-2 text-[15px]">${price(p,1)}</p>
+        <div class="mt-6 flex items-baseline justify-between"><p class="lbl">Beden${sel?`: <b class="font-semibold">${sel}</b>`:''}</p><u class="text-xs text-ink2">Beden tablosu</u></div>
+        <div id="sz" class="mt-3 flex flex-wrap gap-2 ${S.need===p.id?'shake':''}">${p.sizes.map(s=>sizeChip(p,s)).join('')}</div>
+        ${S.need===p.id?`<p class="text-accent text-xs mt-2">Lütfen beden seçin</p>`:''}
+        <button onclick="add(${p.id})" class="hidden @3xl:block w-full h-12 bg-ink text-bg text-sm mt-6">Sepete ekle</button>
+        <div class="mt-6 grid grid-cols-3 text-center text-[10px] tracking-[.12em] uppercase text-ink2 border-y border-line py-3"><span>Ücretsiz kargo<br>${FREE} TL+</span><span class="border-x border-line">14 gün<br>iade</span><span>Kapıda<br>ödeme</span></div>
+        <div class="mt-2">
+          <details open class="border-b border-line"><summary class="flex justify-between items-center py-4 text-sm font-medium">Ürün açıklaması ${ic.chev()}</summary><p class="text-[13px] text-ink2 leading-relaxed pb-4">${p.desc}</p></details>
+          <details class="border-b border-line"><summary class="flex justify-between items-center py-4 text-sm font-medium">Ürün özellikleri <span class="flex items-center gap-2 text-xs text-muted">${p.attrs.length} ${ic.chev()}</span></summary><div class="pb-4">${specTable(p.attrs)}</div></details>
+          <details class="border-b border-line"><summary class="flex justify-between items-center py-4 text-sm font-medium">Kargo ve iade ${ic.chev()}</summary><p class="text-[13px] text-ink2 leading-relaxed pb-4">1–3 iş gününde kargoda. ${FREE} TL üzeri ücretsiz, altı ${tl(SHIP)}. 14 gün içinde ücretsiz iade.</p></details>
+        </div>
+      </div>
+    </div>
+    ${similar(p)}
+    <div class="@3xl:hidden sticky bottom-0 z-20 bg-bg border-t border-line px-4 py-3 flex items-center gap-3">
+      <div class="text-[13px] leading-tight"><p class="text-muted text-[11px]">${sel?'Beden '+sel:'Beden seçilmedi'}</p><p>${price(p)}</p></div>
+      <button onclick="add(${p.id})" class="flex-1 h-12 bg-ink text-bg text-sm">Sepete ekle</button>
+    </div>`; },
+  cart(){ return header()+`
+    <div class="px-4 pt-6 pb-4 max-w-[720px] mx-auto">
+      <h1 class="font-serif text-4xl">Sepetim <span class="text-muted text-2xl">(${count()})</span></h1>
+      ${S.cart.length?`<div class="mt-4">${shipBar()}</div><div class="mt-2">${S.cart.map((it,i)=>cartRow(it,i)).join('')}</div>
+      <div class="mt-5">${sumRows()}</div>
+      <p class="text-xs text-ink2 mt-4">Kapıda ödeme farkı ödeme adımında eklenir.</p>`
+      :`<p class="text-sm text-ink2 mt-6">Sepetiniz boş.</p><button onclick="go('#/urun/${P[0].id}')" class="mt-4 h-12 px-6 bg-ink text-bg text-sm">Alışverişe başla</button>`}
+    </div>
+    ${S.cart.length?`<div class="sticky bottom-0 bg-bg border-t border-line px-4 py-3 max-w-[720px] mx-auto"><button onclick="go('#/odeme')" class="w-full h-12 bg-ink text-bg text-sm">Ödemeye geç · ${tl(total())}</button></div>`:''}`; },
+  checkout(){ return header()+`
+    <div class="px-4 pt-6 pb-6 max-w-[720px] mx-auto">
+      <button onclick="go('#/sepet')" class="text-xs text-ink2 flex items-center gap-1">${ic.back('w-4 h-4')} Sepete dön</button>
+      <h1 class="font-serif text-4xl mt-3">Ödeme</h1>
+      <div class="mt-5">${errBanner()}</div>
+      <section class="mt-2"><p class="lbl text-muted mb-3">1 · Teslimat adresi</p><div class="space-y-2">${ADDR.map((a,i)=>addrCard(a,i)).join('')}</div><button class="text-xs underline mt-3">+ Yeni adres ekle</button></section>
+      <section class="mt-8"><p class="lbl text-muted mb-3">2 · Ödeme yöntemi</p><div class="space-y-2">${PAYS.map(m=>payCard(m)).join('')}</div></section>
+      <section class="mt-8"><p class="lbl text-muted mb-3">3 · Özet</p>
+        <div class="flex gap-2 overflow-x-auto noscroll">${S.cart.map(it=>`<img src="${byId(it.id).imgs[0]}" class="w-14 aspect-[3/4] object-cover bg-surface">`).join('')}</div>
+        <div class="mt-4">${sumRows()}</div><div class="mt-5">${terms()}</div></section>
+    </div>
+    <div class="sticky bottom-0 bg-bg border-t border-line px-4 py-3 max-w-[720px] mx-auto">
+      <button onclick="placeOrder()" class="w-full h-12 bg-ink text-bg text-sm">${ctaLabel()}</button>
+      ${S.pay==='kart'?`<p class="text-[11px] text-ink2 text-center mt-2 flex items-center justify-center gap-1">${ic.lock()} iyzico'nun güvenli ödeme sayfasına yönlendirileceksiniz</p>`:''}
+    </div>`; },
+  overlay(){ return S.toast?`<div class="absolute top-[94px] left-3 right-3 z-40 bg-ink text-bg p-3 flex items-center gap-3 up shadow-xl">
+      <img src="${byId(S.toast.id).imgs[0]}" class="w-10 aspect-[3/4] object-cover"><div class="flex-1 text-[13px]"><p>Sepete eklendi</p><p class="text-bg/60 text-xs">Beden ${S.toast.size}</p></div>
+      <button onclick="go('#/sepet')" class="text-xs border border-bg/50 px-3 h-9">Sepete git</button></div>`:''; },
+  afterAdd(p,size){ S.toast={id:p.id,size}; render(); clearTimeout(window._t); window._t=setTimeout(()=>{S.toast=null;render()},3500); },
+  pay(){ go('#/iyzico'); },
+};
+
+/* ═════════════ B · DRAWERS ═════════════
+   The PDP is a photo-first vertical flow (all photos stacked, not a carousel). The size isn't on the page: the button opens a bottom
+   sheet, and picking a size adds the item directly. There's no cart page; the cart is a drawer from the right.
+   Checkout is a distraction-free (no menu) step-by-step flow: 1 Adres → 2 Ödeme. iyzico: form embedded in the step. */
+const B = {
+  name:'Çekmeceler',
+  pdp(p){ const specs=S.allSpecs?p.attrs:p.attrs.slice(0,6); return header("S.drawer=true;render()")+`
+    <div class="@3xl:grid @3xl:grid-cols-[1.3fr_1fr] @3xl:gap-10 max-w-[1200px] mx-auto @3xl:px-6 @3xl:pt-6">
+      <div>
+        <div class="relative"><img src="${p.imgs[0]}" class="w-full aspect-[3/4] object-cover bg-surface">
+          <button class="absolute top-3 right-3 text-ink">${ic.heart('w-6 h-6')}</button></div>
+        <div class="px-4 pt-5 pb-6 @3xl:hidden">${B.info(p)}</div>
+        <div class="grid grid-cols-2 gap-1 mt-1">${p.imgs.slice(1).map(u=>`<img src="${u}" class="w-full aspect-[3/4] object-cover bg-surface">`).join('')}</div>
+      </div>
+      <div class="px-4 @3xl:px-0 @3xl:sticky @3xl:top-20 @3xl:self-start">
+        <div class="hidden @3xl:block">${B.info(p)}</div>
+        <div class="pt-8"><p class="lbl text-muted">Açıklama</p><p class="text-[13px] text-ink2 leading-relaxed mt-2">${p.desc}</p></div>
+        <div class="pt-8"><p class="lbl text-muted">Özellikler</p>
+          <dl class="grid grid-cols-2 gap-x-4 gap-y-3 mt-3 text-[13px]">${specs.map(([k,v])=>`<div><dt class="text-muted text-[11px]">${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+          ${p.attrs.length>6?`<button onclick="S.allSpecs=!S.allSpecs;render()" class="text-xs underline mt-4">${S.allSpecs?'Daha az göster':`Tüm özellikler (${p.attrs.length})`}</button>`:''}
+        </div>
+      </div>
+    </div>
+    ${similar(p)}
+    <div class="sticky bottom-0 z-20 px-4 pb-4 pt-2 bg-gradient-to-t from-bg via-bg/90 @3xl:hidden">
+      <button onclick="S.sheet=${p.id};render()" class="w-full h-12 bg-ink text-bg text-sm flex items-center justify-between px-5"><span>Beden seç</span><span>${tl(p.p)}</span></button>
+    </div>`; },
+  info(p){ return `
+    <h1 class="font-serif text-[30px] leading-[1.05]">${p.t}</h1>
+    <p class="mt-3 text-[15px]">${price(p,1)}</p>
+    <button onclick="S.sheet=${p.id};render()" class="hidden @3xl:flex w-full h-12 bg-ink text-bg text-sm mt-6 items-center justify-center">Beden seç</button>
+    <p class="text-xs text-ink2 mt-4">${FREE} TL üzeri ücretsiz kargo · 14 gün iade · Kapıda ödeme</p>`; },
+  cart(){ S.drawer=true; return B.pdp(byId(S.lastP||P[0].id)); },
+  checkout(){ const st=S.step; return `
+    <header class="sticky top-0 z-20 bg-bg border-b border-line h-14 px-4 flex items-center justify-between">
+      <button onclick="${st===2?'S.step=1;render()':"S.drawer=true;go('#/urun/'+(S.lastP||P[0].id))"}">${ic.back()}</button>${logo()}<span class="text-[11px] text-ink2 flex items-center gap-1">${ic.lock()} Güvenli</span>
+    </header>
+    <button onclick="S.summary=!S.summary;render()" class="w-full bg-surface px-4 h-12 flex items-center justify-between text-sm"><span class="flex items-center gap-1">Sipariş özeti (${count()}) ${ic.chev('w-4 h-4 transition '+(S.summary?'rotate-180':''))}</span><b class="font-medium">${tl(total())}</b></button>
+    ${S.summary?`<div class="bg-surface px-4 pb-4">${S.cart.map((it,i)=>cartRow(it,i,1)).join('')}<div class="pt-3">${sumRows()}</div></div>`:''}
+    <div class="px-4 pt-5 max-w-[560px] mx-auto">
+      <div class="flex items-center gap-2 text-[11px] tracking-[.14em] uppercase">
+        <span class="${st===1?'text-ink font-semibold':'text-muted'}">1 Adres</span><span class="flex-1 h-px bg-line"></span>
+        <span class="${st===2?'text-ink font-semibold':'text-muted'}">2 Ödeme</span><span class="flex-1 h-px bg-line"></span>
+        <span class="text-muted">3 Onay</span></div>
+      <div class="mt-6">${errBanner()}</div>
+      ${st===1?`
+        <h1 class="font-serif text-3xl">Nereye gönderelim?</h1>
+        <div class="space-y-2 mt-4">${ADDR.map((a,i)=>addrCard(a,i)).join('')}</div>
+        <button class="text-xs underline mt-3">+ Yeni adres ekle</button>
+        <button onclick="S.step=2;render();scrollTop0()" class="w-full h-12 bg-ink text-bg text-sm mt-8 mb-10">Ödemeye devam et</button>`
+      :`
+        <h1 class="font-serif text-3xl">Nasıl ödemek istersiniz?</h1>
+        <p class="text-xs text-ink2 mt-2">Teslimat: ${ADDR[S.addr].t} · ${ADDR[S.addr].d} / ${ADDR[S.addr].c} <u onclick="S.step=1;render()" class="cursor-pointer ml-1">Değiştir</u></p>
+        <div class="space-y-2 mt-4">${PAYS.map(m=>payCard(m)).join('')}</div>
+        <div class="mt-5">${terms()}</div>
+        ${S.pay==='kart' && S.embed ? `<div class="mt-5">${iyzico('embed')}</div><p class="text-[11px] text-ink2 mt-2">Sipariş ${S.order?.no} oluşturuldu, stok 30 dk ayrıldı.</p>`
+          : `<button onclick="placeOrder()" class="w-full h-12 bg-ink text-bg text-sm mt-6">${S.pay==='kart'?`Kart bilgilerini gir · ${tl(total())}`:ctaLabel()}</button>`}
+        <div class="h-10"></div>`}
+    </div>`; },
+  overlay(){ let h='';
+    if(S.sheet){ const p=byId(S.sheet); h+=`
+      <div class="absolute inset-0 z-40 bg-black/40" onclick="S.sheet=false;render()"></div>
+      <div class="absolute bottom-0 left-0 right-0 z-50 bg-bg up max-h-[75%] overflow-y-auto">
+        <div class="flex items-center justify-between px-4 h-14 border-b border-line"><p class="font-serif text-2xl">Beden seçin</p><button onclick="S.sheet=false;render()">${ic.x()}</button></div>
+        ${p.sizes.map(s=>`<button ${!s.s?'disabled':''} onclick="pick(${p.id},'${s.n}');add(${p.id})" class="w-full flex items-center justify-between px-4 h-14 border-b border-line text-sm ${!s.s?'text-muted':''}">
+          <span class="${!s.s?'line-through':''}">${s.n}</span><span class="text-xs ${s.s&&s.s<=2?'text-accent':'text-muted'}">${!s.s?'Tükendi':s.s<=2?`Son ${s.s} ürün`:''}</span></button>`).join('')}
+        <p class="px-4 py-3 text-xs text-ink2 underline">Beden tablosu</p>
+      </div>`; }
+    if(S.drawer){ h+=`
+      <div class="absolute inset-0 z-40 bg-black/40" onclick="S.drawer=false;render()"></div>
+      <div class="absolute top-0 bottom-0 right-0 w-[88%] max-w-[420px] z-50 bg-bg left flex flex-col">
+        <div class="flex items-center justify-between px-4 h-14 border-b border-line"><p class="font-serif text-2xl">Sepetim (${count()})</p><button onclick="S.drawer=false;render()">${ic.x()}</button></div>
+        ${S.justAdded?`<div class="bg-surface px-4 py-2 text-xs flex items-center gap-1">${ic.check('w-4 h-4')} Sepete eklendi</div>`:''}
+        <div class="px-4 pt-3">${S.cart.length?shipBar():''}</div>
+        <div class="flex-1 overflow-y-auto px-4">${S.cart.length?S.cart.map((it,i)=>cartRow(it,i,1)).join(''):'<p class="text-sm text-ink2 py-6">Sepetiniz boş.</p>'}</div>
+        ${S.cart.length?`<div class="border-t border-line p-4">${sumRows()}<button onclick="S.drawer=false;S.step=1;go('#/odeme')" class="w-full h-12 bg-ink text-bg text-sm mt-4">Ödemeye geç</button>
+          <button onclick="S.drawer=false;render()" class="w-full text-xs underline mt-3">Alışverişe devam et</button></div>`:''}
+      </div>`; }
+    return h; },
+  afterAdd(p){ S.sheet=false; S.drawer=true; S.justAdded=true; render(); setTimeout(()=>{S.justAdded=false},50); },
+  pay(){ S.embed=true; render(); },
+};
+
+/* ═════════════ C · SINGLE-PAGE CHECKOUT ═════════════
+   PDP: a large photo with a thumbnail strip underneath, size and "Sepete ekle" inline (not sticky), product details shown OPEN as a
+   full table (the shopper doesn't have to hunt). After adding: confirmation under the button. Cart and checkout are ONE page:
+   items + address + payment + total, with the button at the bottom. iyzico: popup over the page. */
+const C = {
+  name:'Tek sayfa ödeme',
+  pdp(p){ const gi=Math.min(S.gi,p.imgs.length-1), sel=S.sel[p.id]; return header()+`
+    <div class="@3xl:grid @3xl:grid-cols-2 @3xl:gap-10 @3xl:px-6 @3xl:pt-6 max-w-[1200px] mx-auto">
+      <div>
+        <div class="relative"><img src="${p.imgs[gi]}" class="w-full aspect-[3/4] object-cover bg-surface">
+          ${p.op?`<span class="absolute top-3 left-3 bg-accent text-white text-[11px] px-2 py-0.5">%${pct(p)}</span>`:''}</div>
+        <div class="flex gap-1.5 px-4 @3xl:px-0 mt-2 overflow-x-auto noscroll">${p.imgs.map((u,i)=>`<img onclick="S.gi=${i};render()" src="${u}" class="w-14 aspect-[3/4] object-cover bg-surface cursor-pointer ${i===gi?'outline outline-1 outline-ink outline-offset-1':'opacity-60'}">`).join('')}</div>
+      </div>
+      <div class="px-4 pt-6 @3xl:px-0">
+        <h1 class="font-serif text-[28px] leading-[1.1]">${p.t}</h1>
+        <p class="mt-2 text-[15px]">${price(p,1)}</p>
+        <p class="lbl mt-6">Beden</p>
+        <div class="mt-3 flex gap-2 overflow-x-auto noscroll pt-2 ${S.need===p.id?'shake':''}">${p.sizes.map(s=>sizeChip(p,s,'h-10 shrink-0')).join('')}</div>
+        ${S.need===p.id?`<p class="text-accent text-xs mt-2">Lütfen beden seçin</p>`:''}
+        <div class="flex gap-2 mt-5">
+          <button onclick="add(${p.id})" class="flex-1 h-12 bg-ink text-bg text-sm">Sepete ekle</button>
+          <button class="w-12 h-12 border border-ink grid place-items-center">${ic.heart()}</button>
+        </div>
+        ${S.added===p.id?`<div class="mt-3 bg-surface p-3 flex items-center justify-between text-[13px]"><span class="flex items-center gap-1">${ic.check('w-4 h-4')} Sepete eklendi (${sel})</span><u onclick="go('#/sepet')" class="cursor-pointer">Sepete git →</u></div>`:''}
+        <p class="text-[13px] text-ink2 leading-relaxed mt-6">${p.desc}</p>
+        <h2 class="font-serif text-2xl mt-8">Ürün bilgileri</h2>
+        <div class="mt-2">${specTable([['Kategori',p.cat],...p.attrs])}</div>
+        <div class="mt-6 bg-surface p-4 text-[13px] space-y-1"><p>Kargo: 1–3 iş günü · ${FREE} TL üzeri ücretsiz</p><p>İade: 14 gün içinde ücretsiz</p><p>Ödeme: kart, havale, kapıda</p></div>
+      </div>
+    </div>
+    ${similar(p)}`; },
+  cart(){ return header()+`
+    <div class="px-4 pt-6 pb-4 max-w-[720px] mx-auto">
+      <h1 class="font-serif text-4xl">Sepet ve ödeme</h1>
+      ${!S.cart.length?`<p class="text-sm text-ink2 mt-6">Sepetiniz boş.</p>`:`
+      <div class="mt-5">${errBanner()}</div>
+      <div class="mt-2">${shipBar()}</div>
+      <section class="mt-2">${S.cart.map((it,i)=>cartRow(it,i)).join('')}</section>
+      ${!S.member?`<section class="mt-8 border border-ink p-4"><p class="text-sm">Ödemeye devam etmek için giriş yapın.</p><button onclick="go('#/giris')" class="mt-3 h-11 w-full bg-ink text-bg text-sm">Giriş yap / Üye ol</button></section>`:`
+      <section class="mt-8"><h2 class="font-serif text-2xl mb-3">Teslimat adresi</h2><div class="space-y-2">${ADDR.map((a,i)=>addrCard(a,i)).join('')}</div><button class="text-xs underline mt-3">+ Yeni adres ekle</button></section>
+      <section class="mt-8"><h2 class="font-serif text-2xl mb-3">Ödeme</h2><div class="space-y-2">${PAYS.map(m=>payCard(m)).join('')}</div></section>
+      <section class="mt-8 bg-surface p-4">${sumRows()}<div class="mt-4">${terms()}</div></section>`}`}
+    </div>
+    ${S.cart.length&&S.member?`<div class="sticky bottom-0 bg-bg border-t border-line px-4 py-3 max-w-[720px] mx-auto"><button onclick="placeOrder()" class="w-full h-12 bg-ink text-bg text-sm">${S.pay==='kart'?`Kartla öde · ${tl(total())}`:ctaLabel()}</button></div>`:''}`; },
+  checkout(){ return C.cart(); },
+  overlay(){ return S.popup?`
+    <div class="absolute inset-0 z-40 bg-black/50"></div>
+    <div class="absolute inset-x-3 top-16 bottom-4 overflow-y-auto z-50 up shadow-2xl">
+      <div class="bg-white flex justify-between items-center px-4 h-10 text-xs text-[#6b7799]"><span>Ödeme · ${S.order?.no}</span><button onclick="iyziBack()">${ic.x('w-4 h-4')}</button></div>
+      ${iyzico('popup')}
+    </div>`:''; },
+  afterAdd(p){ S.added=p.id; render(); },
+  pay(){ S.popup=true; render(); },
+};
+
+/* ───────── behavior ───────── */
+const V = {A,B,C}, KEYS=Object.keys(V);
+let vk = new URLSearchParams(location.search).get('variant') || 'A'; if(!V[vk]) vk='A';
+const scrollTop0 = () => document.getElementById('scroll').scrollTop=0;
+function go(h){ if(location.hash===h){render();} else location.hash=h; }
+function pick(id,n){ S.sel[id]=n; S.need=null; render(); }
+function add(id){ const p=byId(id), size=S.sel[id];
+  if(!size){ S.need=id; render(); return; }
+  const ex=S.cart.find(i=>i.id===id&&i.size===size); ex?ex.q++:S.cart.push({id,size,q:1});
+  V[vk].afterAdd(p,size); }
+function qty(i,d){ S.cart[i].q+=d; if(S.cart[i].q<1) S.cart.splice(i,1); render(); }
+function rm(i){ S.cart.splice(i,1); render(); }
+function setPay(k){ S.pay=k; S.embed=false; if(S.order?.status==='AWAITING_PAYMENT') cancelOrder('Ödeme yöntemi değişti'); render(); }
+function newOrder(status){ S.order={no:'AB-20261210-'+Math.random().toString(36).slice(2,6).toUpperCase(),status,pay:S.pay,addr:S.addr,
+  items:S.cart.map(i=>({...i})),total:total(),log:[`created → ${status}`+(status==='AWAITING_PAYMENT'?' (stock reserved)':' (stock decremented)')]}; }
+function cancelOrder(why){ S.order.status='CANCELLED'; S.order.log.push(`→ CANCELLED, stock returned (${why})`); }
+function placeOrder(){
+  if(!S.terms){ alertless('Sözleşmeyi onaylayın'); return; }
+  S.err=null;
+  if(S.pay==='kart'){ newOrder('AWAITING_PAYMENT'); V[vk].pay(); return; }
+  newOrder('PENDING'); S.cart=[]; go('#/onay'); }
+function iyziPay(ok){ S.popup=false; S.embed=false;
+  if(ok){ S.order.status='CONFIRMED'; S.order.log.push('callback: retrieve+signature OK → CONFIRMED, cart cleared'); S.cart=[]; go('#/onay'); }
+  else { cancelOrder('callback: payment failed'); S.err='Ödeme tamamlanamadı (bakiye yetersiz). Kartınızdan para çekilmedi. Sepetiniz duruyor, tekrar deneyebilirsiniz.'; S.order=null; go('#/odeme'); } }
+function iyziBack(){ S.popup=false; cancelOrder('shopper gave up'); S.order=null; S.err='Ödeme yarıda kaldı. Sepetiniz duruyor.'; go('#/odeme'); }
+function alertless(m){ S.err=m; render(); }
+
+function route(){ const h=location.hash||`#/urun/${P[0].id}`; const [, page, id]=h.split('/'); return {page, id}; }
+function render(){
+  const {page,id}=route(), v=V[vk]; let html;
+  if(page==='urun'){ S.lastP=+id; html=v.pdp(byId(id)||P[0]); }
+  else if(page==='sepet') html=v.cart();
+  else if(page==='odeme') html=S.member?v.checkout():loginGate();
+  else if(page==='iyzico') html=iyzico('page');
+  else if(page==='onay') html=confirm();
+  else if(page==='giris') html=loginGate();
+  else html=v.pdp(P[0]);
+  if(vk==='C'&&page==='odeme'&&S.member) html=v.checkout();
+  document.getElementById('scroll').innerHTML=html;
+  document.getElementById('overlay').innerHTML=v.overlay();
+  bar(page);
+}
+function bar(page){
+  document.getElementById('label').textContent=`${vk} · ${V[vk].name}`;
+  document.getElementById('jump').innerHTML=[[`#/urun/${P[0].id}`,'Ürün 1'],[`#/urun/${P[5].id}`,'Ürün (indirimli)'],['#/sepet','Sepet'],['#/odeme','Ödeme'],['#/onay','Onay']]
+    .map(([h,t])=>`<button onclick="go('${h}')" class="px-2 py-0.5 rounded ${location.hash===h?'bg-white text-black':'bg-white/10'}">${t}</button>`).join('')
+    +`<button onclick="S.member=!S.member;render()" class="px-2 py-0.5 rounded bg-white/10">${S.member?'👤 üye':'👻 misafir'}</button>`;
+  const o=S.order;
+  document.getElementById('state').innerHTML=`sepet: ${S.cart.map(i=>`${i.id}/${i.size}×${i.q}`).join(', ')||'boş'} · ödeme: ${S.pay} · toplam ${tl(total())}<br>`+
+    (o?`sipariş ${o.no}: <b>${o.status}</b><br>${o.log.map(l=>'· '+l).join('<br>')}`:'sipariş: yok');
+}
+function setVariant(k){ vk=k; const u=new URL(location); u.searchParams.set('variant',k); history.replaceState(null,'',u); S.sheet=S.drawer=S.popup=S.embed=false; S.toast=null; render(); }
+document.getElementById('prev').onclick=()=>setVariant(KEYS[(KEYS.indexOf(vk)+KEYS.length-1)%KEYS.length]);
+document.getElementById('next').onclick=()=>setVariant(KEYS[(KEYS.indexOf(vk)+1)%KEYS.length]);
+const tw=()=>document.getElementById('frame').classList.toggle('phone');
+document.getElementById('width').onclick=tw;
+addEventListener('keydown',e=>{ if(e.target.closest('input,textarea,[contenteditable]'))return;
+  if(e.key==='ArrowLeft')document.getElementById('prev').click(); if(e.key==='ArrowRight')document.getElementById('next').click(); if(e.key==='d'||e.key==='D')tw(); });
+addEventListener('hashchange',()=>{ S.need=null; S.added=null; S.toast=null; render(); scrollTop0(); });
+render();
+</script>
+</body>
+</html>
