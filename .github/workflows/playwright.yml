@@ -44,13 +44,24 @@ jobs:
       - name: Install Node dependencies
         run: npm ci
 
+      - name: Check compiled CSS is up to date
+        # static/css/app.css is built locally and committed (Render has no Node).
+        # Fails when templates or static/src/app.css changed without a rebuild.
+        run: |
+          npm run css:build
+          git diff --exit-code static/css/ || {
+            echo "::error::static/css/app.css is stale. Run 'npm run css:build' and commit the result."
+            exit 1
+          }
+
       - name: Install Playwright browsers
         run: npx playwright install --with-deps
 
       - name: Run Playwright tests
         # CI=true (set by GitHub) → config uses retries:2 and starts its own
         # Django server (reuseExistingServer:false) against the seeded db.sqlite3.
-        run: npx playwright test
+        # --pass-with-no-tests: old specs were removed in #32; the new flow spec comes in #42.
+        run: npx playwright test --pass-with-no-tests
 
       - name: Upload Playwright report
         if: ${{ !cancelled() }}

@@ -1,0 +1,67 @@
+/*
+ * Abruzzo — Tailwind v4 kaynağı.
+ * Derleme: `npm run css:build` → static/css/app.css (repoya işlenir).
+ * Geliştirme: `npm run css:watch` (runserver ile yan yana).
+ * Belirteçler: #18 (görsel dil). Pembe yalnızca vurgu içindir.
+ */
+@import "tailwindcss" source(none);
+
+@source "../../templates";
+@source "../js";
+
+@theme {
+  --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+
+  --color-bg: #f6f2ec;
+  --color-surface: #ece6dd;
+  --color-ink: #2b2622;
+  --color-ink-2: #5d554d;
+  --color-muted: #8a8178;
+  --color-line: rgb(43 38 34 / 0.12);
+  --color-accent: #e82267;
+
+  /* Yazı ölçeği (serif başlıklar) */
+  --text-hero: 2.75rem;    /* 44px kapak */
+  --text-h2: 2rem;         /* 32px */
+  --text-h3: 1.5rem;       /* 24px */
+  --text-label: 0.6875rem; /* 11px etiket, büyük harf */
+
+  /* İçerik genişliği (masaüstü en fazla 1200px) */
+  --container-page: 75rem;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    line-height: 1.1;
+  }
+  [x-cloak] {
+    display: none !important;
+  }
+}
+
+@utility label {
+  font-size: var(--text-label);
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+@utility page {
+  width: 100%;
+  max-width: var(--container-page);
+  margin-inline: auto;
+  padding-inline: 1rem;
+}

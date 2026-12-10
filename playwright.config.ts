@@ -14,9 +14,6 @@ const pythonBin = process.env.PW_PYTHON || 'venv\\Scripts\\python.exe';
 
 export default defineConfig({
   testDir: './tests',
-  // Visual baselines are platform-specific (only *-win32.png exist), so skip
-  // visual regression in CI (Linux); it still runs locally on Windows.
-  testIgnore: process.env.CI ? '**/visual.spec.ts' : undefined,
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
