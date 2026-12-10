@@ -5,6 +5,7 @@ Configuration is read from a .env file via django-environ. See .env.example.
 from pathlib import Path
 
 import environ
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -14,8 +15,13 @@ env = environ.Env(
 )
 environ.Env.read_env(BASE_DIR / ".env")
 
-SECRET_KEY = env("SECRET_KEY", default="dev-insecure-change-me")
 DEBUG = env("DEBUG")
+# Prod'da (DEBUG=False) varsayılan anahtar yok: env'de yoksa uygulama başlamaz.
+SECRET_KEY = env("SECRET_KEY", default="")
+if not SECRET_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured("SECRET_KEY env değişkeni DEBUG=False iken zorunludur.")
+    SECRET_KEY = "dev-insecure-change-me"
 ALLOWED_HOSTS = env("ALLOWED_HOSTS")
 
 INSTALLED_APPS = [
