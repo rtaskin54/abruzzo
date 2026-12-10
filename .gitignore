@@ -55,3 +55,6 @@ Thumbs.db
 /.claude/skills/
 /.grok/
 /.hermes/
+
+# prepare_demo_catalog için geçici derleme DB'si (#33)
+/_demo_build.sqlite3
