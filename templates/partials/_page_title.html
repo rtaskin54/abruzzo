@@ -1,0 +1,5 @@
+{# Sayfa başlığı. Kullanım: {% include "partials/_page_title.html" with title="Sepet" eyebrow="..." %} #}
+<div class="pb-6 pt-8 lg:pt-12">
+  {% if eyebrow %}<p class="text-muted label">{{ eyebrow }}</p>{% endif %}
+  <h1 class="text-h2 lg:text-[2.5rem]">{{ title }}</h1>
+</div>

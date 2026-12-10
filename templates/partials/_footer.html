@@ -1,0 +1,33 @@
+{% load static %}
+<footer class="bg-ink text-bg/80">
+  <div class="page grid gap-10 py-12 sm:grid-cols-3">
+    <div>
+      <a href="{% url 'core:home' %}" class="flex items-center gap-2 text-bg">
+        <img src="{% static 'img/logo-mark.webp' %}" alt="" width="28" height="28" class="size-7">
+        <span class="font-serif text-2xl leading-none">Abruzzo</span>
+      </a>
+      <p class="mt-3 max-w-xs text-sm">Rahat, sade ve her gün giyilen kadın giyim.</p>
+    </div>
+
+    <nav aria-label="Bilgi">
+      <p class="text-bg label">Bilgi</p>
+      <ul class="mt-3 space-y-2 text-sm">
+        <li><a href="{% url 'core:shipping' %}" class="hover:text-bg">Kargo &amp; İade</a></li>
+        <li><a href="{% url 'core:faq' %}" class="hover:text-bg">Sıkça Sorulan Sorular</a></li>
+        <li><a href="{% url 'core:about' %}" class="hover:text-bg">Hakkımızda</a></li>
+        <li><a href="{% url 'core:contact' %}" class="hover:text-bg">İletişim</a></li>
+      </ul>
+    </nav>
+
+    <div>
+      <p class="text-bg label">İletişim</p>
+      <ul class="mt-3 space-y-2 text-sm">
+        <li><a href="mailto:{{ contact_email }}" class="hover:text-bg">{{ contact_email }}</a></li>
+        <li><a href="tel:{{ contact_phone|cut:' ' }}" class="hover:text-bg">{{ contact_phone }}</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="border-t border-bg/15">
+    <p class="page py-5 text-xs text-bg/60">© {% now "Y" %} Abruzzo</p>
+  </div>
+</footer>

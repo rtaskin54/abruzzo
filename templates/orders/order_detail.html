@@ -1,49 +1,9 @@
 {% extends "base.html" %}
-{% load catalog_extras %}
-{% block title %}{{ order.order_number }} · Abruzzo{% endblock %}
+{% block title %}Sipariş {{ order.order_number }}{% endblock %}
 {% block content %}
-<section class="max-w-2xl mx-auto px-4 sm:px-6 py-12">
-  <div class="flex items-center justify-between mb-2">
-    <h1 class="text-3xl font-display">{{ order.order_number }}</h1>
-    <span class="label text-clay">{{ order.get_status_display }}</span>
-  </div>
-  <p class="text-ink-soft mb-8">{{ order.created_at|date:"d F Y, H:i" }} · {{ order.get_payment_method_display }}</p>
-
-  <div class="border border-line rounded-lg p-7">
-    <div class="divide-y divide-line border-b border-line mb-4">
-      {% for item in order.items.all %}
-      <div class="flex justify-between gap-3 py-3 text-sm">
-        <span class="text-ink-soft">{{ item.product_title }}{% if item.size %} / {{ item.size }}{% endif %}{% if item.color %} / {{ item.color }}{% endif %} × {{ item.quantity }}</span>
-        <span class="whitespace-nowrap">{{ item.line_total|tl }}</span>
-      </div>
-      {% endfor %}
-    </div>
-    <div class="flex justify-between py-1 text-sm"><span class="text-ink-soft">Ara Toplam</span><span>{{ order.subtotal|tl }}</span></div>
-    <div class="flex justify-between py-1 text-sm"><span class="text-ink-soft">Kargo</span><span>{% if order.shipping_cost %}{{ order.shipping_cost|tl }}{% else %}Ücretsiz{% endif %}</span></div>
-    {% if order.cod_fee %}<div class="flex justify-between py-1 text-sm"><span class="text-ink-soft">Kapıda Ödeme Farkı</span><span>{{ order.cod_fee|tl }}</span></div>{% endif %}
-    <div class="flex justify-between items-baseline py-3"><span class="label">Toplam</span><span class="font-display text-2xl">{{ order.total|tl }}</span></div>
-  </div>
-
-  <div class="border border-line rounded-lg p-6 mt-4 text-sm">
-    <h2 class="font-display text-lg mb-2">Teslimat Adresi</h2>
-    <p class="text-ink-soft leading-relaxed">
-      {{ order.full_name }}<br>{{ order.phone }}<br>
-      {{ order.line1 }}{% if order.line2 %}, {{ order.line2 }}{% endif %}<br>
-      {{ order.district }} / {{ order.city }} {{ order.postal_code }}
-    </p>
-    {% if order.note %}<p class="mt-3"><span class="label">Not:</span> {{ order.note }}</p>{% endif %}
-  </div>
-
-  {% if order.payment_method == "havale" and order.status == "pending" %}
-  <div class="border border-clay/40 bg-clay/5 rounded-lg p-6 mt-4 text-sm">
-    <h2 class="font-display text-lg mb-2">Havale / EFT Bilgileri</h2>
-    <p class="text-ink-soft leading-relaxed">
-      Banka: {{ bank_info.bank_name }}<br>Hesap: {{ bank_info.account_holder }}<br>
-      IBAN: {{ bank_info.iban }}<br><span class="text-ink">Açıklama:</span> {{ order.order_number }}
-    </p>
-  </div>
-  {% endif %}
-
-  <a href="{% url 'orders:order_list' %}" class="inline-block label link-underline mt-10">← Siparişlerim</a>
-</section>
+<div class="page max-w-2xl">
+  {% include "partials/_page_title.html" with title="Sipariş detayı" %}
+  {% include "orders/_order_summary.html" %}
+  <a href="{% url 'orders:order_list' %}" class="btn-outline mt-8">Siparişlerim</a>
+</div>
 {% endblock %}

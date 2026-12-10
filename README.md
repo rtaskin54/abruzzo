@@ -101,13 +101,13 @@ static/      app.css (tasarım sistemi), favicon
 
 ## Teknoloji notları
 
-- **Tasarım:** Tailwind (CDN, geliştirme) + özel `app.css`. Tipografi: Fraunces (başlık) +
-  Jost (arayüz). Renk: sıcak krem + kiremit aksan + sıcak siyah.
-- **Etkileşim:** HTMX (sepet/parça güncelleme), Alpine.js (galeri, beden/renk, menü, favori).
-- **Favori:** localStorage (üyelik gerektirmez); sepet: oturum tabanlı.
+- **Tasarım:** Tailwind v4 CLI (`npm run css:build`, çıktı `static/css/app.css` repoya
+  işlenir). Tipografi: Instrument Serif (başlık) + Inter (arayüz). Renk: krem zemin,
+  mürekkep, pembe #E82267 yalnız vurgu.
+- **Etkileşim:** HTMX 2 + Alpine 3, `static/vendor/`'dan servis edilir.
+- **Favori:** misafirde localStorage, üyede sunucu; sepet: oturum tabanlı.
 
 ## Üretime geçişte yapılacaklar (Faz 2 / prod)
 
-- Tailwind'i CDN yerine derle (PostCSS/CLI); HTMX & Alpine'ı vendor + SRI ekle.
 - `DEBUG=False`, gerçek `SECRET_KEY`, PostgreSQL (`DATABASE_URL`), S3/CDN medya, WhiteNoise.
 - Üyelik, ödeme (iyzico/PayTR), sipariş, kargo (Faz 2).

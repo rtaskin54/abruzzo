@@ -1,23 +1,7 @@
-{% extends "base.html" %}
-{% block content %}
-<section class="max-w-md mx-auto px-4 sm:px-6 py-12">
-  <h1 class="text-3xl font-display mb-2">Hesap Oluştur</h1>
-  <p class="text-ink-soft mb-8">Zaten üye misin?
-    <a href="{% url 'accounts:login' %}" class="text-clay link-underline">Giriş yap</a>.
-  </p>
-  <form method="post" class="flex flex-col gap-5">
-    {% csrf_token %}
-    {% if form.non_field_errors %}
-      <div class="text-clay text-sm">{{ form.non_field_errors }}</div>
-    {% endif %}
-    {% for field in form %}
-      <label class="flex flex-col gap-1.5">
-        <span class="label">{{ field.label }}</span>
-        {{ field }}
-        {% if field.errors %}<span class="text-clay text-sm">{{ field.errors|striptags }}</span>{% endif %}
-      </label>
-    {% endfor %}
-    <button type="submit" class="btn btn-primary mt-2">Kayıt Ol</button>
-  </form>
-</section>
+{% extends "accounts/_form_page.html" %}
+{% block title %}Üye ol{% endblock %}
+{% block heading %}Üye ol{% endblock %}
+{% block submit_label %}Üye ol{% endblock %}
+{% block after_form %}
+<p class="mt-6 text-center text-sm text-ink-2">Zaten üye misiniz? <a class="underline" href="{% url 'accounts:login' %}">Giriş yapın</a></p>
 {% endblock %}

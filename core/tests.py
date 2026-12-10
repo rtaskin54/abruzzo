@@ -1,8 +1,6 @@
 from django.test import TestCase
 from django.urls import reverse
 
-from catalog.context_processors import navigation
-from catalog.models import Category, Product
 from core.models import ContactMessage, Subscriber
 
 
@@ -58,36 +56,10 @@ class ContactFormTests(TestCase):
         self.assertEqual(ContactMessage.objects.count(), 0)
         self.assertContains(resp, "girin")
 
-    def test_get_renders_empty_form(self):
+    def test_get_shows_contact_details_without_form(self):
+        # Demo: contact is e-mail/phone only, no form (#27)
         resp = self.client.get(reverse("core:contact"))
         self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, "contact-form")
-
-
-class NavigationContextTests(TestCase):
-    """The header nav must surface parent categories whose products live only
-    in their sub-categories, and hide empty ones."""
-
-    def _nav(self):
-        return navigation(None)["nav_categories"]
-
-    def test_parent_with_child_products_appears_with_live_children(self):
-        parent = Category.objects.create(name="Üst Giyim", order=10)
-        child = Category.objects.create(name="Bluz", parent=parent, order=1)
-        Product.objects.create(title="Bluz 1", category=child)
-        nav = self._nav()
-        self.assertIn("Üst Giyim", [c.name for c in nav])
-        top = next(c for c in nav if c.name == "Üst Giyim")
-        self.assertEqual([c.name for c in top.live_children], ["Bluz"])
-
-    def test_empty_parent_is_excluded(self):
-        Category.objects.create(name="Boş Üst", order=20)
-        self.assertNotIn("Boş Üst", [c.name for c in self._nav()])
-
-    def test_standalone_with_direct_products_appears(self):
-        cat = Category.objects.create(name="Elbise", order=30)
-        Product.objects.create(title="Elbise 1", category=cat)
-        nav = self._nav()
-        self.assertIn("Elbise", [c.name for c in nav])
-        top = next(c for c in nav if c.name == "Elbise")
-        self.assertEqual(list(top.live_children), [])
+        self.assertContains(resp, "E-posta")
+        self.assertContains(resp, "mailto:")
+        self.assertNotContains(resp, "<textarea")

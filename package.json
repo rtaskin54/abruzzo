@@ -4,12 +4,13 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "css:build": "tailwindcss -i static/src/app.css -o static/css/app.css --minify",
+    "css:watch": "tailwindcss -i static/src/app.css -o static/css/app.css --watch",
     "test": "playwright test",
     "test:chromium": "playwright test --project=chromium",
     "test:all": "playwright test --workers=1",
     "test:ui": "playwright test --ui",
-    "test:report": "playwright show-report",
-    "test:update-snapshots": "playwright test visual.spec.ts --project=chromium --update-snapshots"
+    "test:report": "playwright show-report"
   },
   "keywords": [],
   "author": "",
@@ -17,6 +18,8 @@
   "type": "commonjs",
   "devDependencies": {
     "@axe-core/playwright": "^4.11.3",
-    "@playwright/test": "^1.60.0"
+    "@playwright/test": "^1.60.0",
+    "@tailwindcss/cli": "^4.3.5",
+    "tailwindcss": "^4.3.5"
   }
 }

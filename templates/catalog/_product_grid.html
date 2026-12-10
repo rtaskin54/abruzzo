@@ -1,33 +1,10 @@
-{% load catalog_extras %}
-<div id="product-grid">
-  {% if products %}
-    <div class="grid grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-10 sm:gap-y-12">
-      {% for product in products %}{% include "partials/_product_card.html" %}{% endfor %}
-    </div>
-
-    {% if page_obj.has_other_pages %}
-    <nav class="flex items-center justify-center gap-1.5 mt-16" aria-label="Sayfalama">
-      {% if page_obj.has_previous %}
-        <a href="{% querystring sayfa=page_obj.previous_page_number %}" class="px-4 py-2.5 border border-line hover:border-ink transition label">Önceki</a>
-      {% endif %}
-      {% for num in page_obj.paginator.page_range %}
-        {% if num == page_obj.number %}
-          <span class="px-4 py-2.5 bg-ink text-cream label">{{ num }}</span>
-        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
-          <a href="{% querystring sayfa=num %}" class="px-4 py-2.5 border border-line hover:border-ink transition label">{{ num }}</a>
-        {% endif %}
-      {% endfor %}
-      {% if page_obj.has_next %}
-        <a href="{% querystring sayfa=page_obj.next_page_number %}" class="px-4 py-2.5 border border-line hover:border-ink transition label">Sonraki</a>
-      {% endif %}
-    </nav>
-    {% endif %}
-  {% else %}
-    <div class="py-24 px-6 text-center border border-line">
-      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1" class="text-ink-soft/50 mx-auto mb-5"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <p class="font-display text-2xl mb-2">Sonuç bulunamadı</p>
-      <p class="text-ink-soft max-w-sm mx-auto leading-relaxed">Aradığınız kriterlere uygun ürün yok. Filtreleri temizleyip tüm koleksiyona göz atabilirsiniz.</p>
-      <a href="{% url 'catalog:product_list' %}" class="btn btn-outline mt-7">Tüm Ürünler</a>
-    </div>
-  {% endif %}
-</div>
+{# Ürün ızgarası: mobilde 2, masaüstünde 4 sütun. HTMX isteklerinde tek başına döner. #}
+{% if products %}
+  <div class="grid grid-cols-2 gap-x-3 gap-y-8 lg:grid-cols-4">
+    {% for product in products %}
+      {% include "partials/_product_card.html" %}
+    {% endfor %}
+  </div>
+{% else %}
+  <p class="py-12 text-center text-ink-2">Ürün bulunamadı.</p>
+{% endif %}

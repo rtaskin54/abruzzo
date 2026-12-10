@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Abruzzo is a women's apparel e-commerce site (Turkish UI) for a brand that also sells on Trendyol. Pure Django (server-rendered templates + admin), Tailwind (CDN in dev), HTMX, and Alpine.js — no SPA, no DRF.
+Abruzzo is a women's apparel e-commerce site (Turkish UI) for a brand that also sells on Trendyol. Pure Django (server-rendered templates + admin), Tailwind v4 (CLI, compiled CSS committed), HTMX, and Alpine.js — no SPA, no DRF.
 
 ## Commands
 
@@ -20,7 +20,8 @@ There is also no `db.sqlite3` in a fresh checkout: `migrate` then `seed_if_empty
 - **Run dev server:** `venv/Scripts/python.exe manage.py runserver` (storefront at `/`, admin at `/admin/`)
 - **Django unit tests (all):** `venv/Scripts/python.exe manage.py test`
 - **Single test module/class/method:** `venv/Scripts/python.exe manage.py test orders.tests.test_services` (or `...test_services.CreateOrderTests.test_decrements_stock`)
-- **E2E (Playwright):** `npm test` (chromium only, parallel) — but **cross-browser / heavy-page suites MUST use `npm run test:all` (`--workers=1`)** or they OOM / 30s-timeout. `npm run test:update-snapshots` for visual baselines.
+- **E2E (Playwright):** `npm test` (chromium only, parallel) — but **cross-browser / heavy-page suites MUST use `npm run test:all` (`--workers=1`)** or they OOM / 30s-timeout.
+- **CSS (Tailwind v4 CLI):** `npm run css:build` (one-off) or `npm run css:watch` next to `runserver`. Source `static/src/app.css` → output `static/css/app.css`, which is **committed**; rebuild and commit it after any template/class change, or CI's stale-CSS check fails.
 
 ### E2E gotchas (hard-won)
 - Playwright's `webServer` runs `manage.py runserver 127.0.0.1:8001 --noreload` and `reuseExistingServer` is true locally. **Kill any stale server on :8001 before running E2E** (`netstat.exe -ano | grep :8001` → `taskkill //PID <pid> //F`), otherwise Playwright reuses an old process running stale code.
@@ -78,7 +79,7 @@ Declarative `render.yaml` (committed). Config is **env-driven via django-environ
 
 ## Frontend conventions
 
-Server-rendered templates in `templates/` (base + pages + partials). Tailwind via CDN in dev (config inline in `base.html`); custom design tokens in `static/css/app.css`. Fonts: Fraunces (display) + Jost (UI). HTMX drives cart/partial updates; Alpine drives gallery, size/color pickers, menus, favorites.
+Server-rendered templates in `templates/` (base + pages + partials). Tailwind v4 CLI: design tokens live in `@theme` in `static/src/app.css` (cream `bg`, `surface`, `ink`, `accent` #E82267 for accents only). Fonts: Instrument Serif (headings) + Inter (UI) from Google Fonts. HTMX 2 and Alpine 3 are vendored in `static/vendor/` (no CDN scripts). Site-wide Alpine stores (`fav`, `ui`) are in `static/js/app.js`; the favourite heart is the `partials/_fav_heart.html` include, never re-implemented per page.
 
 **Template cache gotcha:** the dev server caches templates even with `DEBUG=True`. After editing an **already-served** template, **restart `runserver`** (and bust the browser with `?v=N`) or you'll see stale markup.
 

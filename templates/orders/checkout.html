@@ -1,92 +1,20 @@
 {% extends "base.html" %}
 {% load catalog_extras %}
-{% block title %}Ödeme · Abruzzo{% endblock %}
+{% block title %}Ödeme{% endblock %}
 {% block content %}
-<div class="max-w-8xl mx-auto px-4 sm:px-6 lg:px-10 py-14">
-  <h1 class="font-display text-4xl sm:text-5xl mb-10">Ödeme</h1>
-
-  <form method="post" class="grid lg:grid-cols-3 gap-10 lg:gap-16"
-        x-data="{
-          payment: '{{ form.payment_method.value|default_if_none:'' }}',
-          subtotal: {{ subtotal|stringformat:'.2f' }},
-          shipping: {{ shipping|stringformat:'.2f' }},
-          codFee: {{ cod_fee|stringformat:'.2f' }},
-          get grandTotal() { return this.subtotal + this.shipping + (this.payment === 'kapida' ? this.codFee : 0); },
-          fmt(n) { return new Intl.NumberFormat('tr-TR', {minimumFractionDigits:2, maximumFractionDigits:2}).format(n) + ' TL'; }
-        }">
+{# İskelet: tek sayfalık ödeme tasarımı #37'de, kart seçeneği #38'de gelir. #}
+<div class="page max-w-2xl">
+  {% include "partials/_page_title.html" with title="Ödeme" %}
+  <ul class="mb-6 divide-y divide-line border-y border-line">
+    {% for row in cart %}
+      <li class="flex justify-between py-3"><span>{{ row.product.title }} × {{ row.quantity }}</span><span>{{ row.line_total|tl }}</span></li>
+    {% endfor %}
+  </ul>
+  <form method="post" class="space-y-6">
     {% csrf_token %}
-    <div class="lg:col-span-2 flex flex-col gap-10">
-
-      <section>
-        <div class="flex items-center justify-between mb-4">
-          <h2 class="font-display text-2xl">Teslimat Adresi</h2>
-          <a href="{% url 'accounts:address_create' %}?next={% url 'orders:checkout' %}"
-             class="label link-underline">Yeni adres ekle</a>
-        </div>
-        {% if form.address.errors %}<p class="text-clay text-sm mb-3">{{ form.address.errors|striptags }}</p>{% endif %}
-        <div class="grid sm:grid-cols-2 gap-3">
-          {% for radio in form.address %}
-          <label class="flex gap-3 border border-line p-4 cursor-pointer hover:border-clay transition">
-            {{ radio.tag }}
-            <span class="text-sm text-ink-soft">{{ radio.choice_label }}</span>
-          </label>
-          {% endfor %}
-        </div>
-      </section>
-
-      <section>
-        <h2 class="font-display text-2xl mb-4">Ödeme Yöntemi</h2>
-        {% if form.payment_method.errors %}<p class="text-clay text-sm mb-3">{{ form.payment_method.errors|striptags }}</p>{% endif %}
-        <div class="flex flex-col gap-3" @change="payment = $event.target.value">
-          {% for radio in form.payment_method %}
-          <label class="flex gap-3 border border-line p-4 cursor-pointer hover:border-clay transition">
-            {{ radio.tag }}
-            <span class="text-sm">{{ radio.choice_label }}</span>
-          </label>
-          {% endfor %}
-        </div>
-        <p class="text-ink-soft text-xs mt-2" x-show="payment === 'kapida'" x-cloak>
-          Kapıda ödemede <span x-text="fmt(codFee)"></span> hizmet farkı eklenir.
-        </p>
-      </section>
-
-      <section>
-        <h2 class="font-display text-2xl mb-4">Sipariş Notu</h2>
-        {{ form.note }}
-      </section>
-    </div>
-
-    <aside class="lg:col-span-1">
-      <div class="border border-line p-7 lg:sticky lg:top-24">
-        <h2 class="font-display text-2xl mb-6">Sipariş Özeti</h2>
-        <div class="divide-y divide-line border-b border-line mb-4">
-          {% for item in cart %}
-          <div class="flex justify-between gap-3 py-3 text-sm">
-            <span class="text-ink-soft">{{ item.product.title }} × {{ item.quantity }}</span>
-            <span class="whitespace-nowrap">{{ item.line_total|tl }}</span>
-          </div>
-          {% endfor %}
-        </div>
-        <div class="flex justify-between py-2 text-sm">
-          <span class="text-ink-soft">Ara Toplam</span><span>{{ subtotal|tl }}</span>
-        </div>
-        <div class="flex justify-between py-2 text-sm">
-          <span class="text-ink-soft">Kargo</span>
-          <span>{% if shipping %}{{ shipping|tl }}{% else %}Ücretsiz{% endif %}</span>
-        </div>
-        <div class="flex justify-between py-2 text-sm border-b border-line pb-4"
-             x-show="payment === 'kapida'" x-cloak>
-          <span class="text-ink-soft">Kapıda Ödeme Farkı</span>
-          <span x-text="fmt(codFee)"></span>
-        </div>
-        <div class="flex justify-between items-baseline py-4">
-          <span class="label">Toplam</span>
-          <span class="font-display text-2xl" x-text="fmt(grandTotal)">{{ total|tl }}</span>
-        </div>
-        <button type="submit" class="btn btn-dark w-full">Siparişi Tamamla</button>
-        <a href="{% url 'cart:detail' %}" class="block text-center label link-underline mt-5">Sepete Dön</a>
-      </div>
-    </aside>
+    {{ form.as_div }}
+    <p>Ara toplam {{ subtotal|tl }} · Kargo {{ shipping|tl }} · Kapıda ödeme farkı {{ cod_fee|tl }}</p>
+    <button type="submit" class="btn w-full">Siparişi onayla</button>
   </form>
 </div>
 {% endblock %}

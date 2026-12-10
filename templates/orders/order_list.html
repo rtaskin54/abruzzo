@@ -1,33 +1,21 @@
 {% extends "base.html" %}
 {% load catalog_extras %}
-{% block title %}Siparişlerim · Abruzzo{% endblock %}
+{% block title %}Siparişlerim{% endblock %}
 {% block content %}
-<section class="max-w-3xl mx-auto px-4 sm:px-6 py-12">
-  <h1 class="text-3xl font-display mb-8">Siparişlerim</h1>
-
+{# İskelet: Hesabım tasarımı #40'ta gelir. #}
+<div class="page max-w-2xl">
+  {% include "partials/_page_title.html" with title="Siparişlerim" %}
   {% if orders %}
-  <div class="flex flex-col gap-4">
-    {% for order in orders %}
-    <a href="{% url 'orders:order_detail' order.order_number %}"
-       class="border border-line rounded-lg p-5 hover:border-clay transition flex justify-between items-center gap-4">
-      <div>
-        <div class="font-display text-lg">{{ order.order_number }}</div>
-        <div class="text-ink-soft text-sm">{{ order.created_at|date:"d.m.Y" }} · {{ order.get_status_display }}</div>
-      </div>
-      <div class="text-right">
-        <div class="whitespace-nowrap">{{ order.total|tl }}</div>
-        <div class="label">{{ order.items.count }} ürün</div>
-      </div>
-    </a>
-    {% endfor %}
-  </div>
+    <ul class="divide-y divide-line border-y border-line">
+      {% for order in orders %}
+        <li><a href="{% url 'orders:order_detail' order.order_number %}" class="flex justify-between py-4">
+          <span>{{ order.order_number }} <span class="text-muted">· {{ order.created_at|date:"j F Y" }} · {{ order.get_status_display }}</span></span>
+          <span>{{ order.total|tl }}</span>
+        </a></li>
+      {% endfor %}
+    </ul>
   {% else %}
-  <div class="border-t border-line py-20 text-center">
-    <p class="font-display text-2xl mb-3">Henüz siparişin yok</p>
-    <a href="{% url 'catalog:product_list' %}" class="btn btn-dark mt-2">Alışverişe Başla</a>
-  </div>
+    <p class="py-12 text-center text-ink-2">Henüz siparişiniz yok.</p>
   {% endif %}
-
-  <a href="{% url 'accounts:dashboard' %}" class="inline-block label link-underline mt-10">← Hesabım</a>
-</section>
+</div>
 {% endblock %}
