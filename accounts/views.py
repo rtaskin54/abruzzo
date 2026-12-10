@@ -36,7 +36,13 @@ def register(request):
 
 @login_required
 def dashboard(request):
-    return render(request, "accounts/dashboard.html")
+    """Hesabım: son 3 sipariş ve varsayılan adres (yalnızca kullanıcının kendi kayıtları)."""
+    recent_orders = request.user.orders.prefetch_related("items")[:3]
+    default_address = request.user.addresses.first()  # ordering: -is_default
+    return render(request, "accounts/dashboard.html", {
+        "recent_orders": recent_orders,
+        "default_address": default_address,
+    })
 
 
 @login_required
