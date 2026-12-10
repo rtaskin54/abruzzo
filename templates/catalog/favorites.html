@@ -1,11 +1,24 @@
 {% extends "base.html" %}
 {% block title %}Favorilerim{% endblock %}
 {% block content %}
-{# İskelet: misafir favorilerinin localStorage'dan yüklenmesi #41'de gelir. #}
-<div class="page">
+<div class="page pb-8">
   {% include "partials/_page_title.html" with title="Favorilerim" %}
   {% if server_rendered %}
     {% include "catalog/_favorites_grid.html" %}
+  {% else %}
+    {# Misafir: favoriler localStorage'da ($store.fav.ids); kartlar favorites_list'ten gelir. #}
+    <div x-data="{ html: '', loaded: false }"
+         x-init="fetch('{% url 'catalog:favorites_list' %}?ids=' + $store.fav.ids.join(','), { credentials: 'same-origin' })
+                   .then(r => r.text()).then(t => { html = t; loaded = true })
+                   .catch(() => { loaded = true })">
+      <p x-show="!loaded" class="py-12 text-center text-muted">Favorileriniz yükleniyor…</p>
+      <div x-show="loaded" x-html="html"></div>
+    </div>
+    <p class="mt-6 text-sm text-ink-2">
+      Favorileriniz bu tarayıcıda saklanıyor.
+      <a href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}" class="underline">Giriş yapın</a>,
+      favorileriniz hesabınıza taşınsın.
+    </p>
   {% endif %}
 </div>
 {% endblock %}
