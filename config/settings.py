@@ -67,6 +67,7 @@ TEMPLATES = [
                 "catalog.context_processors.navigation",
                 "catalog.context_processors.user_favorites",
                 "cart.context_processors.cart",
+                "core.context_processors.shop",
             ],
         },
     },
@@ -120,6 +121,9 @@ DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="Abruzzo <noreply@abruzzo
 SHIPPING_FLAT_FEE = env.float("SHIPPING_FLAT_FEE", default=49.90)
 FREE_SHIPPING_THRESHOLD = env.float("FREE_SHIPPING_THRESHOLD", default=750.00)
 COD_FEE = env.float("COD_FEE", default=29.90)
+# Footer / İletişim sayfası (Demo: form yok, yalnız e-posta + telefon)
+CONTACT_EMAIL = env("CONTACT_EMAIL", default="destek@abruzzo.com.tr")
+CONTACT_PHONE = env("CONTACT_PHONE", default="0850 000 00 00")
 BANK_TRANSFER_INFO = {
     "bank_name": env("BANK_NAME", default="Ziraat Bankası"),
     "account_holder": env("BANK_ACCOUNT_HOLDER", default="Abruzzo Tekstil Ltd. Şti."),
