@@ -29,6 +29,9 @@ PROD_ENV = {
 
 def run_manage(*args, **env_overrides):
     env = {k: v for k, v in os.environ.items() if k not in _SETTINGS_KEYS}
+    # Çocuk sürecin stdout/stderr'i Windows'ta yerel kod sayfasıyla (ör. cp1254)
+    # yazılır, aşağıdaki encoding="utf-8" okuması ise UTF-8 bekler.
+    env["PYTHONIOENCODING"] = "utf-8"
     env.update(env_overrides)
     return subprocess.run(
         [sys.executable, str(BASE_DIR / "manage.py"), *args],
