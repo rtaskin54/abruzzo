@@ -55,3 +55,8 @@ class EmailTests(SimpleTestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("To: alici@example.com", result.stdout)
 
+
+class DeployCheckTests(SimpleTestCase):
+    def test_check_deploy_passes_without_warnings_in_prod_like_env(self):
+        result = run_manage("check", "--deploy", "--fail-level", "WARNING", **PROD_ENV)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

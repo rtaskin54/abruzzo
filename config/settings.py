@@ -192,6 +192,9 @@ if not DEBUG:
     SECURE_CONTENT_TYPE_NOSNIFF = True
     SECURE_HSTS_SECONDS = env.int("SECURE_HSTS_SECONDS", default=3600)  # demo'da kısa
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    # Yalnız başlık direktifi (check --deploy W021). Preload listesine elle
+    # başvuru + max-age >= 1 yıl gerekir; Demo'nun kısa max-age'i ile etkisizdir.
+    SECURE_HSTS_PRELOAD = True
     CSRF_TRUSTED_ORIGINS = env.list(
         "CSRF_TRUSTED_ORIGINS", default=["https://*.onrender.com"]
     )
