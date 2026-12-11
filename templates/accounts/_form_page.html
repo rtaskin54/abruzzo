@@ -1,13 +1,35 @@
 {% extends "base.html" %}
-{# Tek formlu hesap sayfaları için iskelet. Alt şablonlar: heading, submit_label, after_form. Tasarım #40'ta. #}
+{# Tek formlu hesap sayfaları. Bloklar: eyebrow, heading, intro, before_form, submit_label, after_form. #}
 {% block content %}
-<div class="page max-w-md pb-8">
-  <div class="pb-6 pt-8 lg:pt-12"><h1 class="text-h2">{% block heading %}{% endblock %}</h1></div>
+<div class="page max-w-md pb-10">
+  <div class="pb-6 pt-8 text-center lg:pt-14">
+    <p class="text-muted label">{% block eyebrow %}Hesap{% endblock %}</p>
+    <h1 class="mt-2 text-h2 lg:text-[2.5rem]">{% block heading %}{% endblock %}</h1>
+    {% block intro %}{% endblock %}
+  </div>
   {% block before_form %}{% endblock %}
   {% if form %}
-    <form method="post" class="space-y-4">
+    <form method="post" class="space-y-4" novalidate>
       {% csrf_token %}
-      {{ form.as_div }}
+      {% if form.non_field_errors %}
+        <div class="border border-accent/40 bg-accent/5 p-3 text-sm text-accent" role="alert">
+          {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+        </div>
+      {% endif %}
+      {% for field in form.visible_fields %}
+        {% if field.widget_type == "checkbox" %}
+          <label class="flex items-center gap-2 text-sm text-ink">{{ field }} {{ field.label }}</label>
+          {{ field.errors }}
+        {% else %}
+          <div>
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}<p class="mt-1 text-xs text-muted">{{ field.help_text|safe }}</p>{% endif %}
+            {{ field.errors }}
+          </div>
+        {% endif %}
+      {% endfor %}
+      {% for field in form.hidden_fields %}{{ field }}{% endfor %}
       {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
       <button type="submit" class="btn w-full">{% block submit_label %}Gönder{% endblock %}</button>
     </form>

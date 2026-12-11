@@ -1,4 +1,8 @@
 {% extends "accounts/_form_page.html" %}
 {% block title %}{{ title }}{% endblock %}
+{% block eyebrow %}Adreslerim{% endblock %}
 {% block heading %}{{ title }}{% endblock %}
 {% block submit_label %}Kaydet{% endblock %}
+{% block after_form %}
+<p class="mt-6 text-center"><a href="{% if next %}{{ next }}{% else %}{% url 'accounts:address_list' %}{% endif %}" class="text-ink-2 underline underline-offset-4">Vazgeç</a></p>
+{% endblock %}

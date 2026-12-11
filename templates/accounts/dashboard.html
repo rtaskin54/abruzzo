@@ -1,19 +1,44 @@
 {% extends "base.html" %}
 {% block title %}Hesabım{% endblock %}
 {% block content %}
-{# İskelet: Hesabım tasarımı #40'ta gelir. #}
-<div class="page max-w-2xl">
-  {% include "partials/_page_title.html" with title="Hesabım" %}
-  <p>Merhaba {{ user.first_name|default:user.email }}</p>
-  <ul class="mt-6 divide-y divide-line border-y border-line">
-    <li><a class="block py-3" href="{% url 'orders:order_list' %}">Siparişlerim</a></li>
-    <li><a class="block py-3" href="{% url 'accounts:address_list' %}">Adreslerim</a></li>
-    <li><a class="block py-3" href="{% url 'catalog:favorites' %}">Favorilerim</a></li>
-    <li><a class="block py-3" href="{% url 'accounts:password_change' %}">Şifre değiştir</a></li>
-  </ul>
-  <form action="{% url 'accounts:logout' %}" method="post" class="mt-6">
+<div class="page max-w-3xl pb-10">
+  <div class="pb-6 pt-8 lg:pt-12">
+    <p class="text-muted label">Merhaba{% if user.first_name %} {{ user.first_name }}{% endif %}</p>
+    <h1 class="text-h2 lg:text-[2.5rem]">Hesabım</h1>
+    <p class="mt-2 text-ink-2">{% if user.get_full_name %}{{ user.get_full_name }} · {% endif %}{{ user.email }}</p>
+  </div>
+
+  {% include "accounts/_account_nav.html" with active="dashboard" %}
+
+  <section class="mt-10" aria-labelledby="recent-orders">
+    <div class="flex items-baseline justify-between border-b border-line pb-3">
+      <h2 id="recent-orders" class="text-h3">Son siparişler</h2>
+      {% if recent_orders %}<a href="{% url 'orders:order_list' %}" class="text-sm underline underline-offset-4">Tümü</a>{% endif %}
+    </div>
+    {% if recent_orders %}
+      <ul class="divide-y divide-line border-b border-line">
+        {% for order in recent_orders %}{% include "orders/_order_row.html" %}{% endfor %}
+      </ul>
+    {% else %}
+      <p class="py-8 text-ink-2">Henüz siparişiniz yok. <a href="{% url 'catalog:product_list' %}" class="underline underline-offset-4">Alışverişe başlayın</a></p>
+    {% endif %}
+  </section>
+
+  <section class="mt-10" aria-labelledby="default-address">
+    <div class="flex items-baseline justify-between border-b border-line pb-3">
+      <h2 id="default-address" class="text-h3">Teslimat adresi</h2>
+      <a href="{% url 'accounts:address_list' %}" class="text-sm underline underline-offset-4">Adreslerim</a>
+    </div>
+    {% if default_address %}
+      <div class="py-4">{% include "accounts/_address_card.html" with address=default_address %}</div>
+    {% else %}
+      <p class="py-8 text-ink-2">Kayıtlı adresiniz yok. <a href="{% url 'accounts:address_create' %}" class="underline underline-offset-4">Adres ekleyin</a></p>
+    {% endif %}
+  </section>
+
+  <form action="{% url 'accounts:logout' %}" method="post" class="mt-12">
     {% csrf_token %}
-    <button type="submit" class="btn-outline">Çıkış yap</button>
+    <button type="submit" class="btn-outline w-full sm:w-auto">Çıkış yap</button>
   </form>
 </div>
 {% endblock %}

@@ -1,9 +1,39 @@
 {% extends "base.html" %}
+{% load catalog_extras %}
 {% block title %}Sipariş {{ order.order_number }}{% endblock %}
 {% block content %}
-<div class="page max-w-2xl">
-  {% include "partials/_page_title.html" with title="Sipariş detayı" %}
+<div class="page max-w-3xl pb-10">
+  <nav class="pt-6 text-xs text-muted" aria-label="Konum">
+    <a href="{% url 'accounts:dashboard' %}" class="hover:text-ink">Hesabım</a> /
+    <a href="{% url 'orders:order_list' %}" class="hover:text-ink">Siparişlerim</a>
+  </nav>
+  {% include "partials/_page_title.html" with title="Sipariş detayı" eyebrow=order.created_at|date:"j F Y" %}
+
   {% include "orders/_order_summary.html" %}
-  <a href="{% url 'orders:order_list' %}" class="btn-outline mt-8">Siparişlerim</a>
+
+  <div class="mt-8 grid gap-8 sm:grid-cols-2">
+    <section aria-labelledby="delivery-address">
+      <h2 id="delivery-address" class="border-b border-line pb-2 label">Teslimat adresi</h2>
+      <address class="mt-3 not-italic text-ink-2">
+        {{ order.full_name }}<br>
+        {{ order.line1 }}{% if order.line2 %}, {{ order.line2 }}{% endif %}<br>
+        {{ order.district }} / {{ order.city }}{% if order.postal_code %} {{ order.postal_code }}{% endif %}<br>
+        {{ order.phone }}
+      </address>
+      {% if order.note %}<p class="mt-3 text-sm text-muted">Not: {{ order.note }}</p>{% endif %}
+    </section>
+
+    <section aria-labelledby="payment-breakdown">
+      <h2 id="payment-breakdown" class="border-b border-line pb-2 label">Ödeme özeti</h2>
+      <dl class="mt-3 space-y-1.5 text-sm">
+        <div class="flex justify-between"><dt class="text-ink-2">Ara toplam</dt><dd>{{ order.subtotal|tl }}</dd></div>
+        <div class="flex justify-between"><dt class="text-ink-2">Kargo</dt><dd>{% if order.shipping_cost %}{{ order.shipping_cost|tl }}{% else %}Ücretsiz{% endif %}</dd></div>
+        {% if order.cod_fee %}<div class="flex justify-between"><dt class="text-ink-2">Kapıda ödeme farkı</dt><dd>{{ order.cod_fee|tl }}</dd></div>{% endif %}
+        <div class="flex justify-between border-t border-line pt-2 font-medium"><dt>Toplam</dt><dd>{{ order.total|tl }}</dd></div>
+      </dl>
+    </section>
+  </div>
+
+  <a href="{% url 'orders:order_list' %}" class="btn-outline mt-10">Siparişlerim</a>
 </div>
 {% endblock %}

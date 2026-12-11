@@ -1,21 +1,18 @@
 {% extends "base.html" %}
-{% load catalog_extras %}
 {% block title %}Siparişlerim{% endblock %}
 {% block content %}
-{# İskelet: Hesabım tasarımı #40'ta gelir. #}
-<div class="page max-w-2xl">
+<div class="page max-w-3xl pb-10">
+  <nav class="pt-6 text-xs text-muted" aria-label="Konum"><a href="{% url 'accounts:dashboard' %}" class="hover:text-ink">Hesabım</a></nav>
   {% include "partials/_page_title.html" with title="Siparişlerim" %}
   {% if orders %}
     <ul class="divide-y divide-line border-y border-line">
-      {% for order in orders %}
-        <li><a href="{% url 'orders:order_detail' order.order_number %}" class="flex justify-between py-4">
-          <span>{{ order.order_number }} <span class="text-muted">· {{ order.created_at|date:"j F Y" }} · {{ order.get_status_display }}</span></span>
-          <span>{{ order.total|tl }}</span>
-        </a></li>
-      {% endfor %}
+      {% for order in orders %}{% include "orders/_order_row.html" %}{% endfor %}
     </ul>
   {% else %}
-    <p class="py-12 text-center text-ink-2">Henüz siparişiniz yok.</p>
+    <div class="border-y border-line py-12 text-center">
+      <p class="text-ink-2">Henüz siparişiniz yok.</p>
+      <a href="{% url 'catalog:product_list' %}" class="btn mt-6">Alışverişe başla</a>
+    </div>
   {% endif %}
 </div>
 {% endblock %}
