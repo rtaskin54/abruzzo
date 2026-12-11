@@ -10,6 +10,7 @@ from django.views.decorators.http import require_POST
 
 from .filters import ProductFilter
 from .models import Category, Color, Favorite, Product, Size
+from .sizes import sort_variants_by_size
 
 # slug -> (order_by field, human label)
 SORT_OPTIONS = {
@@ -109,17 +110,24 @@ def category_detail(request, slug):
 
 def product_detail(request, slug):
     product = get_object_or_404(
-        Product.objects.prefetch_related(
-            "images", "variants__size", "variants__color"
+        Product.objects.select_related("category").prefetch_related(
+            "images", "attributes", "variants__size"
         ),
         slug=slug,
         is_active=True,
     )
-    variants = list(product.variants.filter(is_active=True))
-    related = _related_products(product)
+    variants = sort_variants_by_size(
+        v for v in product.variants.all() if v.is_active
+    )
+    related = _related_products(product, limit=4)
     context = {
         "product": product,
+        "images": list(product.images.all()),
+        "attributes": list(product.attributes.all()),
         "variants": variants,
+        # Bedensiz Ürün = tek varyant (bedeni yok ya da "Standart"): beden bölümü yok.
+        "has_sizes": len(variants) > 1,
+        "sold_out": not any(v.in_stock for v in variants),
         "related_products": related,
     }
     return render(request, "catalog/product_detail.html", context)

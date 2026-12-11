@@ -1,21 +1,181 @@
 {% extends "base.html" %}
-{% load catalog_extras %}
+{% load catalog_extras thumbnail %}
 {% block title %}{{ product.title }}{% endblock %}
+{% block meta_description %}{{ product.description|default:product.title|truncatechars:155 }}{% endblock %}
 {% block content %}
-{# İskelet: galeri, beden kutuları ve sepete ekleme #36'da gelir. #}
-<div class="page">
-  {% include "partials/_page_title.html" with title=product.title %}
-  <p class="text-lg">{{ product.base_price|tl }}</p>
-  <div class="mt-4">{% include "partials/_fav_heart.html" with product_id=product.id extra_class="border border-line" %}</div>
-  {% if variants %}
-    <form action="{% url 'cart:add' %}" method="post" class="mt-6 flex max-w-sm gap-2">
-      {% csrf_token %}
-      <label for="variant" class="sr-only">Beden</label>
-      <select id="variant" name="variant_id">
-        {% for v in variants %}<option value="{{ v.id }}"{% if not v.in_stock %} disabled{% endif %}>{{ v.size.name|default:"Standart" }}</option>{% endfor %}
-      </select>
-      <button type="submit" class="btn shrink-0">Sepete ekle</button>
-    </form>
-  {% endif %}
+{% comment %}
+  Ürün detayı (#36, karar #19 A akışı). Galeri yatay kaydırmalı (scroll-snap), 2:3,
+  görseller R2'deki mevcut 'detail' / 'card' / 'card2x' varyantlarından. Beden kutuları
+  sayfada (sıra: catalog/sizes.py). Bedensiz Ürün'de beden bölümü yok, gizli alan tek
+  varyantı gönderir. "Sepete ekle" mobilde altta sabit. Ekleme HTMX ile: yanıt #toast'a
+  bildirim yazar ve başlıktaki #cart-count'u out-of-band günceller (cart/_add_toast.html).
+  Renk seçici, beden tablosu ve indirim öğesi YOK.
+{% endcomment %}
+
+{# Bildirim alanı: sepete ekleme yanıtı buraya yazılır #}
+<div id="toast" class="fixed inset-x-0 top-3 z-50" aria-live="polite"></div>
+
+<div class="page pt-0 lg:grid lg:grid-cols-2 lg:gap-12 lg:pt-8">
+
+  {# Galeri #}
+  <div class="relative -mx-4 lg:mx-0" x-data="{ i: 0, n: {{ images|length }} }">
+    <div x-ref="track" tabindex="0" aria-label="Ürün fotoğrafları"
+         class="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] focus-visible:outline-none"
+         @scroll.debounce.60ms="i = Math.round($el.scrollLeft / $el.clientWidth)">
+      {% for img in images %}
+        <div class="aspect-[2/3] w-full shrink-0 snap-center bg-surface">
+          <img src="{{ img.image|thumbnail_url:'detail' }}"
+               srcset="{{ img.image|thumbnail_url:'card' }} 400w, {{ img.image|thumbnail_url:'card2x' }} 800w, {{ img.image|thumbnail_url:'detail' }} 900w"
+               sizes="(min-width: 1024px) 600px, 100vw"
+               alt="{{ img.alt|default:product.title }}{% if images|length > 1 %} ({{ forloop.counter }}/{{ images|length }}){% endif %}"
+               width="900" height="1350" class="size-full object-cover"
+               {% if forloop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %}>
+        </div>
+      {% empty %}
+        <div class="aspect-[2/3] w-full bg-surface"></div>
+      {% endfor %}
+    </div>
+    {% if images|length > 1 %}
+      <p class="absolute bottom-3 right-3 bg-bg/85 px-2 py-0.5 text-xs tabular-nums backdrop-blur" aria-hidden="true">
+        <span x-text="(i + 1) + ' / ' + n">1 / {{ images|length }}</span>
+      </p>
+      <button type="button" class="absolute left-3 top-1/2 hidden size-9 -translate-y-1/2 items-center justify-center rounded-full bg-bg/85 lg:flex"
+              aria-label="Önceki fotoğraf" @click="$refs.track.scrollBy({ left: -$refs.track.clientWidth, behavior: 'smooth' })">
+        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+      </button>
+      <button type="button" class="absolute right-3 top-1/2 hidden size-9 -translate-y-1/2 items-center justify-center rounded-full bg-bg/85 lg:flex"
+              aria-label="Sonraki fotoğraf" @click="$refs.track.scrollBy({ left: $refs.track.clientWidth, behavior: 'smooth' })">
+        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+      </button>
+    {% endif %}
+    {% include "partials/_fav_heart.html" with product_id=product.id extra_class="absolute right-3 top-3" %}
+  </div>
+
+  {# Bilgiler #}
+  <div class="pt-5 lg:pt-0">
+    {% if product.category %}
+      <a href="{{ product.category.get_absolute_url }}" class="text-muted label hover:text-ink">{{ product.category.name }}</a>
+    {% endif %}
+    <h1 class="mt-1 text-h3 lg:text-h2">{{ product.title }}</h1>
+    <p class="mt-2 text-lg font-medium">{{ product.base_price|tl }}</p>
+
+    {% if variants %}
+      <form action="{% url 'cart:add' %}" method="post" class="mt-6"
+            hx-post="{% url 'cart:add' %}" hx-target="#toast" hx-swap="innerHTML"
+            x-data="{ size: '', sizeName: '', warn: false, shake: false, needsSize: {{ has_sizes|yesno:'true,false' }} }"
+            @htmx:before-request="if (needsSize && !size) { $event.preventDefault(); warn = true; shake = true; setTimeout(() => shake = false, 450) }">
+        {% csrf_token %}
+        {% if has_sizes %}
+          <fieldset>
+            <legend class="flex w-full items-baseline justify-between">
+              <span class="label">Beden seç</span>
+              <span class="text-xs text-ink-2" x-cloak x-show="sizeName" x-text="'Seçili: ' + sizeName"></span>
+            </legend>
+            <div class="mt-3 flex flex-wrap gap-2" :class="shake && 'animate-shake'">
+              {% for v in variants %}
+                <label class="relative mb-0 text-ink">
+                  <input type="radio" name="variant_id" value="{{ v.id }}" class="peer sr-only"
+                         data-size="{{ v.size.name|default:'Standart' }}"
+                         @change="size = $el.value; sizeName = $el.dataset.size; warn = false"
+                         {% if not v.in_stock %}disabled{% endif %}>
+                  <span class="flex h-11 min-w-12 cursor-pointer items-center justify-center border border-line bg-white px-3 text-sm transition
+                               hover:border-ink peer-checked:border-ink peer-checked:bg-ink peer-checked:text-bg
+                               peer-focus-visible:outline peer-focus-visible:outline-1 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink
+                               peer-disabled:cursor-not-allowed peer-disabled:border-line peer-disabled:bg-transparent peer-disabled:text-muted peer-disabled:line-through">
+                    {{ v.size.name|default:"Standart" }}{% if not v.in_stock %}<span class="sr-only"> (tükendi)</span>{% endif %}
+                  </span>
+                  {% if v.in_stock and v.stock <= 2 %}
+                    <span class="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap bg-bg px-1 text-[10px] leading-none text-ink-2">Son {{ v.stock }}</span>
+                  {% endif %}
+                </label>
+              {% endfor %}
+            </div>
+            <p x-cloak x-show="warn" role="alert" class="mt-3 text-[13px] text-accent">Lütfen beden seçin</p>
+          </fieldset>
+        {% else %}
+          <input type="hidden" name="variant_id" value="{{ variants.0.id }}">
+        {% endif %}
+
+        {# Mobilde altta sabit çubuk, masaüstünde beden kutularının altında #}
+        <div class="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg/95 backdrop-blur lg:static lg:mt-6 lg:border-0 lg:bg-transparent lg:backdrop-blur-none">
+          <div class="page flex items-center gap-4 py-3 lg:px-0 lg:py-0">
+            <div class="min-w-0 flex-1 lg:hidden">
+              <p class="truncate text-xs text-ink-2">
+                {% if has_sizes %}<span x-text="sizeName ? 'Beden ' + sizeName : 'Beden seçilmedi'">Beden seçilmedi</span>{% else %}{{ product.title }}{% endif %}
+              </p>
+              <p class="text-sm font-medium">{{ product.base_price|tl }}</p>
+            </div>
+            {% if sold_out %}
+              <button type="button" class="btn flex-1 lg:w-full" disabled>Tükendi</button>
+            {% else %}
+              <button type="submit" class="btn flex-1 lg:w-full">Sepete ekle</button>
+            {% endif %}
+          </div>
+        </div>
+      </form>
+    {% else %}
+      <p class="mt-6 text-ink-2">Bu ürün şu anda satışta değil.</p>
+    {% endif %}
+
+    <ul class="mt-5 space-y-1.5 text-xs text-ink-2">
+      <li>{{ free_shipping_threshold|floatformat:"0g" }} TL üzeri ücretsiz kargo</li>
+      <li>14 gün içinde kolay iade</li>
+      <li>Kapıda ödeme seçeneği</li>
+    </ul>
+
+    {# Açılır bölümler #}
+    <div class="mt-8 divide-y divide-line border-y border-line">
+      {% if product.description %}
+        <details open class="group py-4">
+          <summary class="flex cursor-pointer list-none items-center justify-between label">
+            Ürün açıklaması
+            <svg class="size-4 transition group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <div class="mt-3 whitespace-pre-line text-ink-2">{{ product.description }}</div>
+        </details>
+      {% endif %}
+      {% if attributes %}
+        <details class="group py-4">
+          <summary class="flex cursor-pointer list-none items-center justify-between label">
+            Ürün özellikleri ({{ attributes|length }})
+            <svg class="size-4 transition group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <dl class="mt-3 divide-y divide-line text-[13px]">
+            {% for a in attributes %}
+              <div class="flex justify-between gap-4 py-2">
+                <dt class="text-muted">{{ a.name }}</dt>
+                <dd class="text-right text-ink">{{ a.value }}</dd>
+              </div>
+            {% endfor %}
+          </dl>
+        </details>
+      {% endif %}
+      <details class="group py-4">
+        <summary class="flex cursor-pointer list-none items-center justify-between label">
+          Kargo ve iade
+          <svg class="size-4 transition group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <div class="mt-3 space-y-2 text-ink-2">
+          <p>{{ free_shipping_threshold|floatformat:"0g" }} TL ve üzeri siparişlerde kargo ücretsizdir.</p>
+          <p>Ürünü teslim aldıktan sonra 14 gün içinde iade edebilirsiniz.</p>
+          <p><a href="{% url 'core:shipping' %}" class="underline">Kargo</a> · <a href="{% url 'core:returns' %}" class="underline">İade koşulları</a></p>
+        </div>
+      </details>
+    </div>
+  </div>
 </div>
+
+{% if related_products %}
+  <section class="page mt-14" aria-labelledby="related-title">
+    <h2 id="related-title" class="text-h3">Bunlar da hoşunuza gidebilir</h2>
+    <div class="mt-5 grid grid-cols-2 gap-x-3 gap-y-8 lg:grid-cols-4 lg:gap-x-5">
+      {% for p in related_products %}
+        {% include "partials/_product_card.html" with product=p %}
+      {% endfor %}
+    </div>
+  </section>
+{% endif %}
+
+{# Mobilde sabit çubuk alt içeriği örtmesin #}
+<div class="h-20 lg:hidden" aria-hidden="true"></div>
 {% endblock %}
