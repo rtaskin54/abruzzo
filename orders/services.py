@@ -3,12 +3,12 @@ from dataclasses import dataclass
 from datetime import timedelta
 from decimal import Decimal
 
-from django.conf import settings
 from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
 
 from catalog.models import ProductVariant
+from core import pricing
 
 from . import iyzico
 from .models import Order, OrderItem
@@ -31,18 +31,10 @@ class OutOfStockError(Exception):
         super().__init__("Yetersiz stok")
 
 
-def shipping_for(subtotal):
-    """Flat fee below the free-shipping threshold, free at or above it."""
-    threshold = Decimal(str(settings.FREE_SHIPPING_THRESHOLD))
-    if subtotal >= threshold:
-        return Decimal("0.00")
-    return Decimal(str(settings.SHIPPING_FLAT_FEE))
-
-
 def cod_fee_for(payment_method):
     """Kapıda ödemede yapılandırılabilir hizmet farkı; diğer yöntemlerde 0."""
     if payment_method == Order.PaymentMethod.KAPIDA:
-        return Decimal(str(settings.COD_FEE))
+        return pricing.cod_fee()
     return Decimal("0.00")
 
 
@@ -81,7 +73,7 @@ def create_order_from_cart(*, user, cart, address, payment_method, note=""):
     if unavailable:
         raise OutOfStockError(unavailable)
 
-    shipping = shipping_for(subtotal)
+    shipping = pricing.shipping_for(subtotal)
     cod_fee = cod_fee_for(payment_method)
     # Havale ve Kart ödeme gelene kadar bekler; Kart'ta stok böylece rezerve edilir.
     status = (

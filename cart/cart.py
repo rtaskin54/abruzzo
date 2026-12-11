@@ -1,10 +1,8 @@
 from dataclasses import dataclass
 from decimal import Decimal
 
-from django.conf import settings
-
 from catalog.models import ProductVariant
-from orders.services import shipping_for
+from core import pricing
 
 CART_SESSION_KEY = "cart"
 
@@ -100,11 +98,10 @@ class Cart:
         ödeme sayfasında eklenir.
         """
         subtotal = self.total
-        shipping = shipping_for(subtotal)
-        threshold = Decimal(str(settings.FREE_SHIPPING_THRESHOLD))
+        shipping = pricing.shipping_for(subtotal)
         return CartSummary(
             subtotal=subtotal,
             shipping=shipping,
             total=subtotal + shipping,
-            free_shipping_remaining=max(threshold - subtotal, Decimal("0.00")),
+            free_shipping_remaining=pricing.free_shipping_remaining(subtotal),
         )

@@ -7,13 +7,13 @@ from django.test import RequestFactory, TestCase
 from accounts.models import Address
 from cart.cart import Cart
 from catalog.models import Product, ProductVariant, Size
+from core.pricing import shipping_for
 from orders.models import Order
 from orders.services import (
     OutOfStockError,
     cancel_order,
     cod_fee_for,
     create_order_from_cart,
-    shipping_for,
 )
 
 User = get_user_model()
