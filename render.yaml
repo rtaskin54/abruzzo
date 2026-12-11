@@ -1,14 +1,10 @@
-databases:
-  - name: abruzzo-db
-    plan: free
-
 services:
   - type: web
-    name: abruzzo
+    name: abruzzo-demo
     runtime: python
     plan: free
-    # NOT: migrate/seed build'de DEĞİL — build ortamı private network'e erişemez,
-    # Postgres iç host adını (dpg-...-a) çözemez. Runtime'da (startCommand) çalışır.
+    region: frankfurt          # Neon Postgres da Frankfurt'ta — DB'ye yakın
+    # NOT: migrate/seed build'de DEĞİL — runtime'da (startCommand) çalışır.
     buildCommand: |
       pip install -r requirements.txt
       python manage.py collectstatic --noinput
@@ -16,7 +12,8 @@ services:
     # gunicorn --timeout 120: ısıtma penceresinde ağır PDP istekleri 30sn'lik default'ta worker-kill olmasın.
     startCommand: |
       python manage.py migrate --noinput && python manage.py seed_if_empty && python manage.py ensure_superuser && python manage.py ensure_demo_shopper && { python manage.py warm_thumbnails > /tmp/warm.log 2>&1 & gunicorn config.wsgi:application --workers 1 --threads 4 --timeout 120 ; }
-    healthCheckPath: /
+    # / Basic Auth (BASIC_AUTH_PASSWORD) arkasında 401 döner; /robots.txt muaf.
+    healthCheckPath: /robots.txt
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.6
@@ -29,9 +26,7 @@ services:
       - key: EMAIL_BACKEND
         value: django.core.mail.backends.console.EmailBackend
       - key: DATABASE_URL
-        fromDatabase:
-          name: abruzzo-db
-          property: connectionString
+        sync: false            # Neon direct (non-pooled) connection string — pooler değil
       - key: AWS_STORAGE_BUCKET_NAME
         sync: false
       - key: AWS_S3_ENDPOINT_URL

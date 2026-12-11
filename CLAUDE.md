@@ -75,12 +75,14 @@ venv/Scripts/python.exe manage.py warm_thumbnails    # generate/cache all 4 alia
 
 Locally this fills `media/`; the files are then synced to R2 with rclone. On prod, `warm_thumbnails` (run in the startCommand background) only populates the persistent easy-thumbnails DB cache (no generation, no OOM).
 
-## Deployment (Render free + Postgres + Cloudflare R2)
+## Deployment (Render free + Neon Postgres + Cloudflare R2)
 
-Declarative `render.yaml` (committed). Config is **env-driven via django-environ** (`.env` locally, `.env.example` documents keys). Key behaviors:
+Declarative `render.yaml` (committed; service `abruzzo-demo`, `region: frankfurt` to sit next to Neon). Config is **env-driven via django-environ** (`.env` locally, `.env.example` documents keys). Key behaviors:
+- **Database is Neon, not Render Postgres** (no `databases:` block). `DATABASE_URL` is `sync: false`, set in the Render dashboard to Neon's **direct (non-pooled)** connection string.
+- `healthCheckPath: /robots.txt`, because `/` returns 401 behind the Demo gate. Keep the health check on a gate-exempt path (`core/test_render_blueprint.py` guards this).
 - `STORAGES`: media switches to S3/R2 **only when `AWS_STORAGE_BUCKET_NAME` is set**; static uses WhiteNoise compressed manifest only when `DEBUG=False`. Unsigned public media requires `AWS_S3_CUSTOM_DOMAIN` (the `pub-*.r2.dev` domain) — without it, URLs point at the non-public S3 endpoint and 400.
 - Security hardening (SSL redirect, HSTS, secure cookies, proxy SSL header) is **gated on `not DEBUG`**.
-- `startCommand` runs `migrate → seed_if_empty → ensure_superuser → (warm_thumbnails &) → gunicorn`. migrate/seed are **not** in `buildCommand` (the build env can't reach the private Postgres host).
+- `startCommand` runs `migrate → seed_if_empty → ensure_superuser → (warm_thumbnails &) → gunicorn`. migrate/seed are **not** in `buildCommand` (they run at start, against the runtime `DATABASE_URL`).
 - `ensure_superuser` exists because Render free tier has **no shell** — it creates an admin from `DJANGO_SUPERUSER_*` env vars, idempotently.
 - **Demo gate:** `core.middleware.BasicAuthMiddleware` locks the whole site behind one shared password (`BASIC_AUTH_PASSWORD`; empty = off, as locally and in tests). Exempt paths: `/robots.txt` and `IYZICO_CALLBACK_PATH` (iyzico must reach it). `NoindexMiddleware` adds `X-Robots-Tag: noindex` to every response and robots.txt is `Disallow: /`.
 - **iyzico env:** `IYZICO_API_KEY`, `IYZICO_SECRET_KEY`, `IYZICO_BASE_URL` (empty → sandbox), and `IYZICO_SUBMERCHANT_KEY`: optional, only for marketplace accounts such as iyzico's public sandbox sample keys, which reject baskets without a `subMerchantKey` (error 5077). When set, every basket item carries it.

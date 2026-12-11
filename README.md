@@ -74,4 +74,4 @@ templates/   şablonlar;  static/  Tailwind kaynağı, derlenmiş CSS, vendored 
 tests/       Playwright E2E
 ```
 
-Mimari, tuzaklar ve deploy (Render + Postgres + R2) ayrıntıları: [CLAUDE.md](CLAUDE.md).
+Mimari, tuzaklar ve deploy (Render + Neon Postgres + R2) ayrıntıları: [CLAUDE.md](CLAUDE.md).
