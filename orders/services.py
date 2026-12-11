@@ -77,9 +77,10 @@ def create_order_from_cart(*, user, cart, address, payment_method, note=""):
 
     shipping = shipping_for(subtotal)
     cod_fee = cod_fee_for(payment_method)
+    # Havale ve Kart ödeme gelene kadar bekler; Kart'ta stok böylece rezerve edilir.
     status = (
         Order.Status.PENDING
-        if payment_method == Order.PaymentMethod.HAVALE
+        if payment_method in (Order.PaymentMethod.HAVALE, Order.PaymentMethod.KART)
         else Order.Status.CONFIRMED
     )
 
@@ -114,3 +115,25 @@ def create_order_from_cart(*, user, cart, address, payment_method, note=""):
         )
         ProductVariant.objects.filter(pk=variant.pk).update(stock=F("stock") - qty)
     return order
+
+
+@transaction.atomic
+def cancel_order(order):
+    """Bekleyen siparişi iptal eder ve her kalemin stoğunu atomik olarak iade eder.
+
+    Satırı kilitleyip durumu veritabanından yeniden okur: sipariş PENDING değilse
+    (zaten iptal ya da onaylanmış) hiçbir şey yapmaz, stok iki kez iade edilmez.
+    Siparişi iptal ettiyse True döner.
+    """
+    locked = Order.objects.select_for_update().get(pk=order.pk)
+    if locked.status != Order.Status.PENDING:
+        return False
+    for item in locked.items.all():
+        if item.variant_id:
+            ProductVariant.objects.filter(pk=item.variant_id).update(
+                stock=F("stock") + item.quantity
+            )
+    locked.status = Order.Status.CANCELLED
+    locked.save(update_fields=["status", "updated_at"])
+    order.status = locked.status
+    return True
