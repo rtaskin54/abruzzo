@@ -1,10 +1,13 @@
-{# Ürün ızgarası: mobilde 2, masaüstünde 4 sütun. HTMX isteklerinde tek başına döner. #}
+{% comment %}
+  Ürün ızgarası: mobilde 2, masaüstünde 4 sütun.
+  "Daha fazla göster" isteği (HTMX) yalnızca _product_cards.html'i alır; kartlar
+  butonun yerine ızgaranın içine eklenir.
+  empty_message: boş durum metni (varsayılan "Ürün bulunamadı.").
+{% endcomment %}
 {% if products %}
-  <div class="grid grid-cols-2 gap-x-3 gap-y-8 lg:grid-cols-4">
-    {% for product in products %}
-      {% include "partials/_product_card.html" %}
-    {% endfor %}
+  <div id="product-grid" class="grid grid-cols-2 gap-x-3 gap-y-8 lg:grid-cols-4">
+    {% include "catalog/_product_cards.html" %}
   </div>
 {% else %}
-  <p class="py-12 text-center text-ink-2">Ürün bulunamadı.</p>
+  <p class="py-12 text-center text-ink-2">{{ empty_message|default:"Ürün bulunamadı." }}</p>
 {% endif %}
