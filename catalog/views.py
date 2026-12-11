@@ -198,18 +198,21 @@ def favorites_list(request):
 @require_POST
 @login_required
 def favorite_toggle(request):
-    """Toggle a member's favourite for a product. Returns the new state + count."""
+    """Toggle a member's favourite for a product. Returns the new state + count.
+
+    Only active products can be added; an existing favourite of a product hidden
+    later can still be removed."""
     product_id = request.POST.get("product_id")
     if not (product_id and str(product_id).isdigit()):
         return JsonResponse({"error": "invalid product_id"}, status=400)
-    if not Product.objects.filter(id=product_id).exists():
-        return JsonResponse({"error": "product not found"}, status=400)
 
     fav = Favorite.objects.filter(user=request.user, product_id=product_id).first()
     if fav:
         fav.delete()
         favorited = False
     else:
+        if not Product.objects.filter(id=product_id, is_active=True).exists():
+            return JsonResponse({"error": "product not found"}, status=400)
         Favorite.objects.create(user=request.user, product_id=product_id)
         favorited = True
     count = request.user.favorites.count()
@@ -220,7 +223,8 @@ def favorite_toggle(request):
 @login_required
 def favorite_sync(request):
     """One-shot merge of localStorage favourite ids into the account on login.
-    Invalid/non-existent ids are silently skipped; conflicts are ignored."""
+    Invalid, non-existent and hidden (inactive) ids are silently skipped;
+    conflicts are ignored."""
     try:
         payload = json.loads(request.body or "{}")
     except json.JSONDecodeError:
@@ -228,7 +232,7 @@ def favorite_sync(request):
 
     raw_ids = payload.get("ids", [])
     ids = {int(i) for i in raw_ids if str(i).isdigit()}
-    valid_ids = Product.objects.filter(id__in=ids).values_list("id", flat=True)
+    valid_ids = Product.objects.filter(id__in=ids, is_active=True).values_list("id", flat=True)
     Favorite.objects.bulk_create(
         [Favorite(user=request.user, product_id=pid) for pid in valid_ids],
         ignore_conflicts=True,
