@@ -1,13 +1,18 @@
+import logging
 from dataclasses import dataclass
 from decimal import Decimal
 
 from django.conf import settings
 from django.db import transaction
 from django.db.models import F
+from django.utils import timezone
 
 from catalog.models import ProductVariant
 
+from . import iyzico
 from .models import Order, OrderItem
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -137,3 +142,73 @@ def cancel_order(order):
     locked.save(update_fields=["status", "updated_at"])
     order.status = locked.status
     return True
+
+
+class PaymentOutcome:
+    """settle_card_payment / apply_payment_result sonucu."""
+
+    CONFIRMED = "confirmed"    # ödendi, imza + tutar doğru, fraud 1 -> CONFIRMED
+    REVIEW = "review"          # ödendi ama fraud durumu 1 değil -> PENDING kalır (admin)
+    CANCELLED = "cancelled"    # ödenmedi -> cancel_order (stok iade)
+    UNVERIFIED = "unverified"  # "SUCCESS" ama imza/tutar/sepet tutmuyor -> PENDING kalır
+    UNCHANGED = "unchanged"    # sipariş zaten PENDING+KART değil: hiçbir şey yapılmadı
+
+
+def _is_waiting_card_payment(order):
+    return (order.status == Order.Status.PENDING
+            and order.payment_method == Order.PaymentMethod.KART)
+
+
+@transaction.atomic
+def apply_payment_result(order, result):
+    """iyzico retrieve sonucunu (iyzico.PaymentResult) siparişe uygular.
+
+    Siparişi satır kilidiyle yeniden okur; PENDING+KART değilse hiçbir şey yapmaz
+    (idempotent). Sonucu KESİN kabul eder: ödenmemişse siparişi iptal eder. Bu yüzden
+    yalnızca Alıcı iyzico'dan döndükten sonra (callback) ya da token süresi dolduktan
+    sonra (tembel temizlik) çağrılmalıdır; süre dolmadan gelen FAILURE kesin değildir.
+    """
+    locked = Order.objects.select_for_update().get(pk=order.pk)
+    if not _is_waiting_card_payment(locked):
+        return PaymentOutcome.UNCHANGED
+
+    if result.succeeded:
+        if (result.basket_id != locked.order_number
+                or result.conversation_id != locked.order_number
+                or result.paid_price != locked.total):
+            logger.warning("iyzico sonucu sipariş %s ile tutmuyor: %r", locked.order_number, result)
+            return PaymentOutcome.UNVERIFIED
+        locked.iyzico_payment_id = result.payment_id
+        if result.fraud_status == 1:
+            locked.status = Order.Status.CONFIRMED
+            locked.paid_at = timezone.now()
+            outcome = PaymentOutcome.CONFIRMED
+        else:
+            outcome = PaymentOutcome.REVIEW
+        locked.save(update_fields=["status", "paid_at", "iyzico_payment_id", "updated_at"])
+        return outcome
+
+    if result.status == "success" and result.payment_status == "SUCCESS":
+        # Başarılı görünüyor ama imza geçersiz: ne onayla ne iptal et, elle bakılsın.
+        logger.warning("iyzico imzası geçersiz: sipariş %s", locked.order_number)
+        return PaymentOutcome.UNVERIFIED
+
+    cancel_order(locked)
+    return PaymentOutcome.CANCELLED
+
+
+def settle_card_payment(order):
+    """Bekleyen kart siparişinin sonucunu iyzico'dan sorgulayıp siparişe uygular.
+
+    PENDING+KART olmayan siparişte iyzico'ya hiç gidilmez. iyzico'ya ulaşılamazsa
+    iyzico.IyzicoError yükselir ve sipariş değişmez. Sorgu kilit dışında yapılır;
+    kilit yalnızca apply_payment_result içinde tutulur.
+    """
+    order.refresh_from_db(fields=["status", "payment_method", "iyzico_token"])
+    if not _is_waiting_card_payment(order):
+        return PaymentOutcome.UNCHANGED
+    if not order.iyzico_token:
+        # Ödeme sayfası hiç açılmamış: ödenmiş olamaz.
+        return PaymentOutcome.CANCELLED if cancel_order(order) else PaymentOutcome.UNCHANGED
+    result = iyzico.retrieve(order.iyzico_token, conversation_id=order.order_number)
+    return apply_payment_result(order, result)
