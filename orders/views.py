@@ -155,14 +155,28 @@ def checkout(request):
     })
 
 
+def _settle_checkout_cart(request, order):
+    """Sonuç sayfasında, bu oturumda az önce verilen sipariş için sepeti sonuçlandırır.
+
+    Havale/Kapıda: iptal edilmemişse sepet boşalır. Kart: yalnızca ödeme onaylandıysa
+    (CONFIRMED) boşalır. Sonucu belli olmayan (PENDING: iyzico'ya ulaşılamadı, fraud
+    incelemesi, doğrulanamadı) kart siparişinde sepet ve oturum anahtarı durur; sayfa
+    onaydan sonra yeniden açılınca sepet boşalır. İptalde sepet korunur.
+    """
+    if request.session.get(CHECKOUT_ORDER_SESSION_KEY) != order.order_number:
+        return
+    if order.payment_method == Order.PaymentMethod.KART and order.status == Order.Status.PENDING:
+        return
+    del request.session[CHECKOUT_ORDER_SESSION_KEY]
+    if order.status != Order.Status.CANCELLED:
+        Cart(request).clear()
+
+
 @login_required
 def order_confirmation(request, order_number):
-    """Ödeme sonucu sayfası. Az önce verilen sipariş iptal edilmemişse sepeti boşaltır."""
+    """Ödeme sonucu sayfası. Sepeti _settle_checkout_cart kurallarıyla boşaltır."""
     order = get_object_or_404(Order, order_number=order_number, user=request.user)
-    if request.session.get(CHECKOUT_ORDER_SESSION_KEY) == order.order_number:
-        del request.session[CHECKOUT_ORDER_SESSION_KEY]
-        if order.status != Order.Status.CANCELLED:
-            Cart(request).clear()
+    _settle_checkout_cart(request, order)
     return render(request, "orders/order_confirmation.html",
                   {"order": order, "bank_info": settings.BANK_TRANSFER_INFO})
 

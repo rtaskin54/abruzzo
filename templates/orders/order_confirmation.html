@@ -9,7 +9,7 @@
     <a href="{% url 'cart:detail' %}" class="btn mb-8">Sepete dön</a>
   {% elif order.payment_method == "kart" and order.status == "pending" %}
     {% include "partials/_page_title.html" with title="Ödemeniz kontrol ediliyor" eyebrow="Teşekkürler" %}
-    <p class="mb-6 text-ink-2">Siparişiniz alındı. Kart ödemeniz onaylanınca siparişiniz hazırlanır; durumunu Siparişlerim'den izleyebilirsiniz.</p>
+    <p class="mb-6 text-ink-2">Siparişiniz alındı. Kart ödemeniz onaylanınca siparişiniz hazırlanır; durumunu Siparişlerim'den izleyebilirsiniz. Ödeme onaylanana kadar sepetiniz korunuyor.</p>
   {% else %}
     {% include "partials/_page_title.html" with title="Siparişiniz alındı" eyebrow="Teşekkürler" %}
     <p class="mb-6 text-ink-2">Sipariş özetini <strong class="font-medium">{{ order.email }}</strong> adresine gönderdik.</p>
