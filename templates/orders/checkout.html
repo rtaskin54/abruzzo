@@ -2,19 +2,96 @@
 {% load catalog_extras %}
 {% block title %}Ödeme{% endblock %}
 {% block content %}
-{# İskelet: tek sayfalık ödeme tasarımı #37'de, kart seçeneği #38'de gelir. #}
-<div class="page max-w-2xl">
+{% comment %}
+  Tek sayfalık ödeme (#37). Bağlam: cart, form (CheckoutForm), summary (Cart.summary),
+  payment_options (views.PaymentOption listesi), selected_method, selected_address.
+  Ödeme yöntemleri form seçeneklerinden gelir; her yöntemin açıklaması
+  orders/_payment_note_<değer>.html parçasındadır. Yeni yöntem eklemek için:
+  Order.PaymentMethod'a değer + o parça (+ gerekiyorsa cod_fee_for'da ücret).
+{% endcomment %}
+<div class="page pb-12" x-data="{ method: '{{ selected_method }}' }">
   {% include "partials/_page_title.html" with title="Ödeme" %}
-  <ul class="mb-6 divide-y divide-line border-y border-line">
-    {% for row in cart %}
-      <li class="flex justify-between py-3"><span>{{ row.product.title }} × {{ row.quantity }}</span><span>{{ row.line_total|tl }}</span></li>
-    {% endfor %}
-  </ul>
-  <form method="post" class="space-y-6">
+
+  <form method="post" class="lg:grid lg:grid-cols-[1fr_22rem] lg:items-start lg:gap-12">
     {% csrf_token %}
-    {{ form.as_div }}
-    <p>Ara toplam {{ subtotal|tl }} · Kargo {{ shipping|tl }} · Kapıda ödeme farkı {{ cod_fee|tl }}</p>
-    <button type="submit" class="btn w-full">Siparişi onayla</button>
+    <div class="space-y-10">
+      {% if form.non_field_errors %}<div class="errorlist">{{ form.non_field_errors }}</div>{% endif %}
+
+      <fieldset>
+        <legend class="label mb-3">1 · Teslimat adresi</legend>
+        <div class="space-y-3">
+          {% for address in form.fields.address.queryset %}
+            <label class="flex cursor-pointer gap-3 border border-line bg-white p-4 text-sm text-ink has-[:checked]:border-ink">
+              <input type="radio" name="address" value="{{ address.pk }}" class="mt-1 accent-ink"
+                     {% if selected_address == address.pk|stringformat:"s" %}checked{% endif %} required>
+              <span>
+                <span class="font-medium">{{ address.title }}</span> · {{ address.full_name }}<br>
+                <span class="text-ink-2">{{ address.line1 }}{% if address.line2 %} {{ address.line2 }}{% endif %}, {{ address.district }} / {{ address.city }}</span><br>
+                <span class="text-muted">{{ address.phone }}</span>
+              </span>
+            </label>
+          {% endfor %}
+        </div>
+        {{ form.address.errors }}
+        <a href="{% url 'accounts:address_create' %}?next={% url 'orders:checkout' %}" class="mt-3 inline-block text-xs underline underline-offset-4">+ Yeni adres ekle</a>
+      </fieldset>
+
+      <fieldset>
+        <legend class="label mb-3">2 · Ödeme yöntemi</legend>
+        <div class="space-y-3">
+          {% for option in payment_options %}
+            <label class="flex cursor-pointer gap-3 border border-line bg-white p-4 text-sm text-ink has-[:checked]:border-ink">
+              <input type="radio" name="payment_method" value="{{ option.value }}" x-model="method"
+                     class="mt-1 accent-ink" {% if option.value == selected_method %}checked{% endif %} required>
+              <span class="flex-1">
+                <span class="flex justify-between gap-4">
+                  <span class="font-medium">{{ option.label }}</span>
+                  {% if option.fee %}<span class="text-ink-2">+{{ option.fee|tl }}</span>{% endif %}
+                </span>
+                <span class="mt-1 block text-ink-2">{% include option.note_template %}</span>
+              </span>
+            </label>
+          {% endfor %}
+        </div>
+        {{ form.payment_method.errors }}
+      </fieldset>
+
+      <div>
+        <label for="{{ form.note.id_for_label }}">{{ form.note.label }}</label>
+        {{ form.note }}
+      </div>
+    </div>
+
+    <aside class="mt-10 bg-surface p-5 lg:sticky lg:top-4 lg:mt-0">
+      <h2 class="text-h3">Sipariş özeti</h2>
+      <ul class="mt-4 divide-y divide-line border-y border-line text-sm">
+        {% for row in cart %}
+          <li class="flex justify-between gap-4 py-3">
+            <span>{{ row.product.title }}{% if row.variant.size %} · {{ row.variant.size.name }}{% endif %} × {{ row.quantity }}</span>
+            <span class="shrink-0">{{ row.line_total|tl }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+      <dl class="mt-4 space-y-2 text-sm">
+        <div class="flex justify-between"><dt class="text-ink-2">Ara toplam</dt><dd>{{ summary.subtotal|tl }}</dd></div>
+        <div class="flex justify-between"><dt class="text-ink-2">Kargo</dt><dd>{% if summary.shipping %}{{ summary.shipping|tl }}{% else %}Ücretsiz{% endif %}</dd></div>
+        {% for option in payment_options %}
+          {% if option.fee %}
+            <div class="flex justify-between" x-show="method === '{{ option.value }}'"{% if option.value != selected_method %} x-cloak{% endif %}>
+              <dt class="text-ink-2">{{ option.label }} ücreti</dt><dd>{{ option.fee|tl }}</dd>
+            </div>
+          {% endif %}
+        {% endfor %}
+        {% for option in payment_options %}
+          <div class="flex justify-between border-t border-line pt-3 text-base font-medium"
+               x-show="method === '{{ option.value }}'"{% if option.value != selected_method %} x-cloak{% endif %}>
+            <dt>Toplam <span class="sr-only">({{ option.label }})</span></dt><dd>{{ option.total|tl }}</dd>
+          </div>
+        {% endfor %}
+      </dl>
+      <button type="submit" class="btn mt-5 w-full">Siparişi onayla</button>
+      <a href="{% url 'cart:detail' %}" class="mt-3 block text-center text-xs text-muted underline underline-offset-4">Sepete dön</a>
+    </aside>
   </form>
 </div>
 {% endblock %}
