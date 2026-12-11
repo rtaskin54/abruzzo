@@ -7,7 +7,7 @@ on:
 
 jobs:
   e2e:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
       # settings.py reads these via django-environ; sensible CI defaults.
@@ -30,10 +30,15 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Apply migrations & seed demo catalog
+      - name: Seed a clean E2E database (demo catalog)
+        # Same DB the Playwright webServer uses (it repeats these steps idempotently,
+        # so local runs seed themselves too). The core-flow spec registers its own
+        # buyer and address, so only the catalog is needed.
+        env:
+          DATABASE_URL: sqlite:///e2e.sqlite3
         run: |
           python manage.py migrate --noinput
-          python manage.py seed_demo
+          python manage.py seed_if_empty
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -44,12 +49,23 @@ jobs:
       - name: Install Node dependencies
         run: npm ci
 
+      - name: Check compiled CSS is up to date
+        # static/css/app.css is built locally and committed (Render has no Node).
+        # Fails when templates or static/src/app.css changed without a rebuild.
+        run: |
+          npm run css:build
+          git diff --exit-code static/css/ || {
+            echo "::error::static/css/app.css is stale. Run 'npm run css:build' and commit the result."
+            exit 1
+          }
+
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps
+        # Both projects (desktop, mobile) run on Chromium.
+        run: npx playwright install --with-deps chromium
 
       - name: Run Playwright tests
         # CI=true (set by GitHub) → config uses retries:2 and starts its own
-        # Django server (reuseExistingServer:false) against the seeded db.sqlite3.
+        # Django server (reuseExistingServer:false) against the seeded e2e.sqlite3.
         run: npx playwright test
 
       - name: Upload Playwright report

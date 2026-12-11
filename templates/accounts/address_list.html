@@ -1,43 +1,28 @@
 {% extends "base.html" %}
-{% block title %}Adreslerim · Abruzzo{% endblock %}
+{% block title %}Adreslerim{% endblock %}
 {% block content %}
-<section class="max-w-3xl mx-auto px-4 sm:px-6 py-12">
-  <div class="flex items-center justify-between mb-8">
-    <h1 class="text-3xl font-display">Adreslerim</h1>
-    <a href="{% url 'accounts:address_create' %}" class="btn btn-dark">Yeni Adres</a>
-  </div>
-
+<div class="page max-w-3xl pb-10">
+  <nav class="pt-6 text-xs text-muted" aria-label="Konum"><a href="{% url 'accounts:dashboard' %}" class="hover:text-ink">Hesabım</a></nav>
+  {% include "partials/_page_title.html" with title="Adreslerim" %}
   {% if addresses %}
-  <div class="grid sm:grid-cols-2 gap-4">
-    {% for a in addresses %}
-    <div class="border border-line rounded-lg p-5">
-      <div class="flex items-center gap-2 mb-2">
-        <h2 class="font-display text-lg">{{ a.title }}</h2>
-        {% if a.is_default %}<span class="label text-clay">Varsayılan</span>{% endif %}
-      </div>
-      <p class="text-ink-soft text-sm leading-relaxed">
-        {{ a.full_name }}<br>{{ a.phone }}<br>
-        {{ a.line1 }}{% if a.line2 %}, {{ a.line2 }}{% endif %}<br>
-        {{ a.district }} / {{ a.city }} {{ a.postal_code }}
-      </p>
-      <div class="flex gap-4 mt-4">
-        <a href="{% url 'accounts:address_edit' a.pk %}" class="label link-underline">Düzenle</a>
-        <form method="post" action="{% url 'accounts:address_delete' a.pk %}">
-          {% csrf_token %}
-          <button class="label link-underline text-clay">Sil</button>
-        </form>
-      </div>
-    </div>
-    {% endfor %}
-  </div>
+    <ul class="grid gap-4 sm:grid-cols-2">
+      {% for address in addresses %}
+        <li class="flex flex-col justify-between border p-4 {% if address.is_default %}border-ink{% else %}border-line{% endif %}">
+          <div>{% include "accounts/_address_card.html" %}</div>
+          <div class="mt-4 flex gap-4 text-sm">
+            <a class="underline underline-offset-4" href="{% url 'accounts:address_edit' address.pk %}">Düzenle</a>
+            <form action="{% url 'accounts:address_delete' address.pk %}" method="post"
+                  x-data @submit="if (!confirm('Bu adres silinsin mi?')) $event.preventDefault()">
+              {% csrf_token %}
+              <button type="submit" class="text-muted underline underline-offset-4 hover:text-ink">Sil</button>
+            </form>
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
   {% else %}
-  <div class="border-t border-line py-20 text-center">
-    <p class="font-display text-2xl mb-3">Henüz adresin yok</p>
-    <p class="text-ink-soft mb-6">Hızlı alışveriş için bir teslimat adresi ekle.</p>
-    <a href="{% url 'accounts:address_create' %}" class="btn btn-dark">Adres Ekle</a>
-  </div>
+    <p class="border-y border-line py-12 text-center text-ink-2">Kayıtlı adresiniz yok.</p>
   {% endif %}
-
-  <a href="{% url 'accounts:dashboard' %}" class="inline-block label link-underline mt-10">← Hesabım</a>
-</section>
+  <a href="{% url 'accounts:address_create' %}" class="btn mt-8 w-full sm:w-auto">Yeni adres ekle</a>
+</div>
 {% endblock %}

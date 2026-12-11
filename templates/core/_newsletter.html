@@ -1,17 +1,2 @@
-<div id="newsletter">
-  {% if subscribed %}
-    <p class="text-cream/90 text-sm leading-relaxed py-2 flex items-start gap-2">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" class="text-clay-soft shrink-0 mt-0.5"><path d="M20 6 9 17l-5-5"/></svg>
-      Teşekkürler! Yeni koleksiyon ve fırsatlardan ilk siz haberdar olacaksınız.
-    </p>
-  {% else %}
-    <form hx-post="{% url 'core:newsletter' %}" hx-target="#newsletter" hx-swap="outerHTML">
-      <div class="flex border border-cream/25">
-        <input type="email" name="email" required placeholder="E-posta adresiniz"
-               class="flex-1 bg-transparent px-3 py-2.5 text-sm focus:outline-none placeholder:text-cream/40">
-        <button class="px-4 bg-cream/10 hover:bg-clay transition label text-cream">Kayıt</button>
-      </div>
-      {% if error %}<p class="text-clay-soft text-xs mt-2">{{ error }}</p>{% endif %}
-    </form>
-  {% endif %}
-</div>
+{# Bülten arayüzü Demo'da bağlanmıyor (#27); view kodda kaldığı için yalnızca sonucu gösterir. #}
+<p>{% if subscribed %}Teşekkürler, bültene kaydoldunuz.{% else %}{{ error }}{% endif %}</p>

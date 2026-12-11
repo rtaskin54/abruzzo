@@ -1,0 +1,8 @@
+{# Adres kartı içeriği. Bağlam: address. #}
+<p class="font-medium">{{ address.title }}{% if address.is_default %} <span class="ml-1 text-[10px] text-muted label">Varsayılan</span>{% endif %}</p>
+<address class="mt-1 not-italic text-ink-2">
+  {{ address.full_name }}<br>
+  {{ address.line1 }}{% if address.line2 %}, {{ address.line2 }}{% endif %}<br>
+  {{ address.district }} / {{ address.city }}{% if address.postal_code %} {{ address.postal_code }}{% endif %}<br>
+  {{ address.phone }}
+</address>

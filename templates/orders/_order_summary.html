@@ -1,0 +1,27 @@
+{% load catalog_extras %}
+{# Sipariş özeti: onay ve detay sayfaları ortak kullanır. Bağlam: order, bank_info. #}
+<dl class="grid grid-cols-2 gap-y-2 text-sm">
+  <dt class="text-muted">Sipariş no</dt><dd>{{ order.order_number }}</dd>
+  <dt class="text-muted">Durum</dt><dd>{{ order.get_status_display }}</dd>
+  <dt class="text-muted">Ödeme</dt><dd>{{ order.get_payment_method_display }}</dd>
+  <dt class="text-muted">Teslimat</dt><dd>{{ order.full_name }}, {{ order.district }} / {{ order.city }}</dd>
+</dl>
+<ul class="mt-6 divide-y divide-line border-y border-line text-sm">
+  {% for item in order.items.all %}
+    <li class="flex justify-between gap-4 py-3"><span>{{ item.product_title }}{% if item.size %} · {{ item.size }}{% endif %} × {{ item.quantity }}</span><span class="shrink-0">{{ item.line_total|tl }}</span></li>
+  {% endfor %}
+</ul>
+<dl class="mt-4 space-y-2 text-sm">
+  <div class="flex justify-between"><dt class="text-ink-2">Ara toplam</dt><dd>{{ order.subtotal|tl }}</dd></div>
+  <div class="flex justify-between"><dt class="text-ink-2">Kargo</dt><dd>{% if order.shipping_cost %}{{ order.shipping_cost|tl }}{% else %}Ücretsiz{% endif %}</dd></div>
+  {% if order.cod_fee %}<div class="flex justify-between"><dt class="text-ink-2">Kapıda ödeme ücreti</dt><dd>{{ order.cod_fee|tl }}</dd></div>{% endif %}
+  <div class="flex justify-between border-t border-line pt-3 text-base font-medium"><dt>Toplam</dt><dd>{{ order.total|tl }}</dd></div>
+</dl>
+{% if order.payment_method == "havale" and order.status == "pending" %}
+  <div class="mt-6 bg-surface p-4 text-sm">
+    <p class="label">Havale / EFT bilgileri</p>
+    <p class="mt-2">{{ bank_info.bank_name }} · {{ bank_info.account_holder }}</p>
+    <p>IBAN: {{ bank_info.iban }}</p>
+    <p class="mt-1 text-muted">Açıklamaya sipariş numaranızı yazın.</p>
+  </div>
+{% endif %}

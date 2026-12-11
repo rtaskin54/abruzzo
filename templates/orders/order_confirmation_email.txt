@@ -1,27 +1,25 @@
-Merhaba {{ order.full_name }},
+{% autoescape off %}{% load catalog_extras %}Merhaba {{ order.full_name }},
 
-Siparişin alındı. Teşekkür ederiz!
+{{ order.order_number }} numaralı siparişinizi aldık. Teşekkür ederiz.
 
-Sipariş No: {{ order.order_number }}
 Durum: {{ order.get_status_display }}
-Ödeme Yöntemi: {{ order.get_payment_method_display }}
+Ödeme: {{ order.get_payment_method_display }}
 
-Ürünler:
-{% for item in order.items.all %}- {{ item.product_title }}{% if item.size %} / {{ item.size }}{% endif %}{% if item.color %} / {{ item.color }}{% endif %} × {{ item.quantity }}  =  {{ item.line_total }} TL
+{% for item in order.items.all %}* {{ item.product_title }}{% if item.size %} ({{ item.size }}){% endif %} x {{ item.quantity }}: {{ item.line_total|tl }}
 {% endfor %}
-Ara Toplam: {{ order.subtotal }} TL
-Kargo: {{ order.shipping_cost }} TL
-{% if order.cod_fee %}Kapıda Ödeme Farkı: {{ order.cod_fee }} TL
-{% endif %}Toplam: {{ order.total }} TL
+Ara toplam: {{ order.subtotal|tl }}
+Kargo: {{ order.shipping_cost|tl }}{% if order.cod_fee %}
+Kapıda ödeme farkı: {{ order.cod_fee|tl }}{% endif %}
+Toplam: {{ order.total|tl }}
 {% if order.payment_method == "havale" %}
-Havale/EFT Bilgileri:
-Banka: {{ bank_info.bank_name }}
-Hesap: {{ bank_info.account_holder }}
+Havale / EFT
+{{ bank_info.bank_name }}, {{ bank_info.account_holder }}
 IBAN: {{ bank_info.iban }}
-Açıklama kısmına sipariş numaranı ({{ order.order_number }}) yazmayı unutma.
+Lütfen açıklamaya sipariş numaranızı yazın.
 {% endif %}
-Teslimat Adresi:
-{{ order.line1 }}{% if order.line2 %}, {{ order.line2 }}{% endif %}
-{{ order.district }} / {{ order.city }} {{ order.postal_code }}
+Teslimat adresi:
+{{ order.line1 }}{% if order.line2 %} {{ order.line2 }}{% endif %}
+{{ order.district }} / {{ order.city }}
 
 Abruzzo
+{% endautoescape %}

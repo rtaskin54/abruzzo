@@ -50,6 +50,23 @@ class RegistrationTests(TestCase):
         self.assertEqual(user.first_name, "Ada")
         self.assertIn("_auth_user_id", self.client.session)
 
+    def test_registration_honours_next(self):
+        # Misafir ödemeye geçerken üye olursa ödemeye geri döner.
+        resp = self.client.post(
+            reverse("accounts:register") + "?next=/sepet/odeme/",
+            {"first_name": "Ada", "last_name": "L", "email": "ada@example.com",
+             "password1": PW, "password2": PW},
+        )
+        self.assertRedirects(resp, "/sepet/odeme/", fetch_redirect_response=False)
+
+    def test_registration_ignores_offsite_next(self):
+        resp = self.client.post(
+            reverse("accounts:register") + "?next=https://evil.example/",
+            {"first_name": "Ada", "last_name": "L", "email": "ada@example.com",
+             "password1": PW, "password2": PW},
+        )
+        self.assertRedirects(resp, reverse("accounts:dashboard"))
+
     def test_password_mismatch_rejected(self):
         resp = self._post(password2="Different!99")
         self.assertContains(resp, "eşleşmiyor")
@@ -75,6 +92,15 @@ class LoginLogoutTests(TestCase):
         resp = self.client.get(reverse("accounts:login"))
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, "E-posta")
+
+    def test_login_page_has_no_forgot_password_link(self):
+        resp = self.client.get(reverse("accounts:login"))
+        self.assertNotContains(resp, reverse("accounts:password_reset"))
+        self.assertNotContains(resp, "unuttum")
+
+    def test_login_page_register_link_keeps_next(self):
+        resp = self.client.get(reverse("accounts:login") + "?next=/sepet/odeme/")
+        self.assertContains(resp, reverse("accounts:register") + "?next=/sepet/odeme/")
 
     def test_login_with_email_redirects_dashboard(self):
         resp = self.client.post(

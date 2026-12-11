@@ -61,6 +61,21 @@ class AddressViewTests(TestCase):
         self.assertRedirects(resp, reverse("accounts:address_list"))
         self.assertFalse(Address.objects.filter(pk=a.pk).exists())
 
+    def test_list_shows_only_own_addresses(self):
+        Address.objects.create(user=self.user, **self._form_data(title="Evim"))
+        Address.objects.create(user=self.other, **self._form_data(title="Ofisi"))
+        resp = self.client.get(reverse("accounts:address_list"))
+        self.assertContains(resp, "Evim")
+        self.assertNotContains(resp, "Ofisi")
+
+    def test_deleting_default_promotes_another_address(self):
+        first = Address.objects.create(user=self.user, **self._form_data(title="Ev"))
+        second = Address.objects.create(user=self.user, **self._form_data(title="İş"))
+        self.assertTrue(first.is_default)
+        self.client.post(reverse("accounts:address_delete", args=[first.pk]))
+        second.refresh_from_db()
+        self.assertTrue(second.is_default)
+
     def test_cannot_delete_others_address(self):
         a = Address.objects.create(user=self.other, **self._form_data())
         resp = self.client.post(reverse("accounts:address_delete", args=[a.pk]))

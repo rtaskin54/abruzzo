@@ -1,10 +1,9 @@
-# Abruzzo · E-Ticaret
+# Abruzzo · E-Ticaret Demo'su
 
-network.com.tr'den ilham alan, **sıcak İtalyan editoryal minimalizmi** estetiğinde
-bir kadın giyim e-ticaret sitesi. Django (template + admin) + Tailwind + HTMX + Alpine.
-
-> **Faz 1 (MVP — bu sürüm):** katalog/vitrin — keşfet, filtrele, ara, favori, sepet.
-> **Faz 2 (sonraki):** üyelik + ödeme (iyzico/PayTR) + sipariş + kargo.
+Abruzzo kadın giyim markası için tıklanabilir bir Demo mağaza. Django (template + admin) +
+Tailwind v4 + HTMX + Alpine. Vitrin, ürün detayı, favoriler, sepet, üyelik ve tek sayfalık
+ödeme: Havale/EFT, Kapıda ödeme ve iyzico sandbox ile Kart. Demo tek paylaşılan parolayla
+(Basic Auth) korunur ve arama motorlarına kapalıdır.
 
 ## Kurulum
 
@@ -13,101 +12,66 @@ python -m venv venv
 venv/Scripts/python.exe -m pip install -r requirements.txt   # Windows
 # (macOS/Linux: source venv/bin/activate && pip install -r requirements.txt)
 
-cp .env.example .env            # gerekirse değerleri düzenle
+cp .env.example .env            # DEBUG=True ile; gerekirse değerleri düzenle
 venv/Scripts/python.exe manage.py migrate
+venv/Scripts/python.exe manage.py seed_if_empty      # Demo katalogunu (fixture) yükler
 venv/Scripts/python.exe manage.py createsuperuser
+npm install                     # Tailwind CLI + Playwright
 ```
 
 ## Çalıştırma
 
 ```bash
 venv/Scripts/python.exe manage.py runserver
+npm run css:watch               # şablonlarda sınıf değiştirirken
 ```
 
 - Vitrin: <http://127.0.0.1:8000/>
 - Yönetim (admin): <http://127.0.0.1:8000/admin/>
 
+Kart ödemesini yerelde denemek için `.env`'e iyzico sandbox anahtarlarını
+(`IYZICO_API_KEY`, `IYZICO_SECRET_KEY`, gerekirse `IYZICO_SUBMERCHANT_KEY`) girin.
+`BASIC_AUTH_PASSWORD` boşken parola kapısı kapalıdır.
+
 ## Ürün verisi
 
-**Demo verisi** (tasarımı denemek için, placeholder görsellerle):
+Katalog repoya işlenmiş bir fixture'dan gelir: `catalog/fixtures/catalog_demo.json`.
+`seed_if_empty` onu yalnızca veritabanı boşsa yükler (Render'da da başlangıç komutunda).
+
+Fixture, ham içe aktarmadan (`catalog/demo/kaynak_katalog.json`) idempotent
+`prepare_demo_catalog` komutuyla üretilir: Demo'ya ait olmayan ürünleri gizler, bilgi kartı
+görsellerini siler, 7 kategoriye eşler, elle gözden geçirilmiş `catalog/demo/ad_temizligi.csv`
+adlarını uygular ve gereksiz özellik satırlarını atar. Yeniden üretme adımları CLAUDE.md'de
+("Demo catalog").
+
+## Komutlar
 
 ```bash
-venv/Scripts/python.exe manage.py seed_demo          # 13 örnek ürün
-venv/Scripts/python.exe manage.py seed_demo --flush  # önce demo ürünleri sil
-```
-
-**Gerçek Trendyol verisi** (Cloudflare nedeniyle tek seferlik tarayıcı yakalaması):
-bkz. [`catalog/importers/data/README.md`](catalog/importers/data/README.md). Özet:
-tarayıcıda mağaza sayfasında konsol snippet'i çalıştır → `abruzzo_products.json` indir →
-`catalog/importers/data/` içine koy →
-
-```bash
-venv/Scripts/python.exe manage.py import_trendyol            # idempotent
-venv/Scripts/python.exe manage.py import_trendyol --dry-run  # önizleme
-```
-
-**Zenginleştirme** — `import_trendyol` listeden tek görsel + fiyat getirir. Ürün
-*detay* sayfaları (liste API'sinin aksine düz `requests`'e gerçek HTML döner) gezilerek
-tam galeri (≤6 foto), özellik tablosu (Kumaş Tipi, Materyal, Kalıp…), kısa otomatik
-açıklama ve gerçek beden varyantları eklenir. İdempotent ve kaldığı yerden devam eder:
-
-```bash
-venv/Scripts/python.exe manage.py enrich_trendyol            # tümünü zenginleştir
-venv/Scripts/python.exe manage.py enrich_trendyol --dry-run --limit 5
-venv/Scripts/python.exe manage.py enrich_trendyol --reimport --only 1107955549
-venv/Scripts/python.exe manage.py enrich_trendyol --prices-only   # sadece fiyatları tazele (hızlı)
-```
-
-**Küratörlük** — ana sayfa "Öne Çıkanlar" vitrini ve hero görseli için her kategoriden
-en güçlü (stokta, en zengin galerili) ürünü öne çıkan işaretler. Tekrar çalıştırılabilir;
-admin'den elle de düzenlenebilir.
-
-```bash
-venv/Scripts/python.exe manage.py curate_featured            # kategori başına 1 öne çıkan
-venv/Scripts/python.exe manage.py curate_featured --per-category 2 --max 12
-```
-
-**Kategori gruplama** — düz gelen kategorileri header'da düzenli bir dropdown menü
-için üst başlıklar altında toplar: `Üst Giyim` (Sweatshirt, Kazak & Triko, Bluz & Gömlek,
-Tişört, Atlet & Büstiyer) ve `Alt Giyim` (Pantolon, Tayt); Elbise & Tulum, Bebek & Çocuk,
-Diğer üst seviyede kalır. İdempotent — kategorileri slug'a göre eşler, ürünleri taşımaz.
-
-```bash
-venv/Scripts/python.exe manage.py group_categories            # grupla
-venv/Scripts/python.exe manage.py group_categories --dry-run  # önizleme
+venv/Scripts/python.exe manage.py seed_if_empty         # boş DB'ye katalog fixture'ı
+venv/Scripts/python.exe manage.py prepare_demo_catalog  # ham katalog -> Demo katalogu
+venv/Scripts/python.exe manage.py ensure_superuser      # DJANGO_SUPERUSER_* env'lerinden admin
+venv/Scripts/python.exe manage.py warm_thumbnails       # görsel varyantlarını üret / önbelleği ısıt
+npm run css:build                                       # static/css/app.css (repoya işlenir)
 ```
 
 ## Testler
 
 ```bash
-venv/Scripts/python.exe manage.py test     # model + sepet + Trendyol parser
+DEBUG=True venv/Scripts/python.exe manage.py test   # Django testleri
+npm test                                            # Playwright: temel akış, masaüstü + mobil
 ```
 
 ## Proje yapısı
 
 ```
-config/      Django ayarları, kök URL'ler, sitemap
-catalog/     Category/Product/Variant/Image/Attribute/Color/Size; PLP, PDP, arama; admin;
-             alt-kategori (Üst/Alt Giyim) dropdown navigasyonu;
-             importers/ (Trendyol liste + detay parser) + management/commands
-             (seed_demo, import_trendyol, enrich_trendyol, curate_featured, group_categories)
-cart/        Oturum tabanlı Cart sınıfı + HTMX mini-sepet
-core/        Ana sayfa, bilgi sayfaları (hakkımızda/iletişim/iade/kargo/SSS),
-             HTMX e-bülten + iletişim formu (Subscriber/ContactMessage modelleri + admin),
-             robots, sitemap
-templates/   base + sayfalar + partial'lar (network estetiği)
-static/      app.css (tasarım sistemi), favicon
+config/      ayarlar (env ile), kök URL'ler
+catalog/     ürün modelleri, kategori/ürün/arama sayfaları, favoriler, Demo katalog komutları
+cart/        oturum tabanlı sepet + sepet sayfası
+orders/      sipariş, ödeme sayfası, iyzico istemcisi ve callback, admin iptali
+accounts/    e-posta ile giriş, adres defteri, Hesabım
+core/        ana sayfa, bilgi sayfaları, Basic Auth / noindex middleware, ücret kuralları
+templates/   şablonlar;  static/  Tailwind kaynağı, derlenmiş CSS, vendored HTMX/Alpine
+tests/       Playwright E2E
 ```
 
-## Teknoloji notları
-
-- **Tasarım:** Tailwind (CDN, geliştirme) + özel `app.css`. Tipografi: Fraunces (başlık) +
-  Jost (arayüz). Renk: sıcak krem + kiremit aksan + sıcak siyah.
-- **Etkileşim:** HTMX (sepet/parça güncelleme), Alpine.js (galeri, beden/renk, menü, favori).
-- **Favori:** localStorage (üyelik gerektirmez); sepet: oturum tabanlı.
-
-## Üretime geçişte yapılacaklar (Faz 2 / prod)
-
-- Tailwind'i CDN yerine derle (PostCSS/CLI); HTMX & Alpine'ı vendor + SRI ekle.
-- `DEBUG=False`, gerçek `SECRET_KEY`, PostgreSQL (`DATABASE_URL`), S3/CDN medya, WhiteNoise.
-- Üyelik, ödeme (iyzico/PayTR), sipariş, kargo (Faz 2).
+Mimari, tuzaklar ve deploy (Render + Neon Postgres + R2) ayrıntıları: [CLAUDE.md](CLAUDE.md).

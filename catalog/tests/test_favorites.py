@@ -72,6 +72,22 @@ class FavoriteToggleViewTests(TestCase):
         resp = self.client.get(self.url)
         self.assertEqual(resp.status_code, 405)
 
+    def test_hidden_product_cannot_be_favorited(self):
+        hidden = Product.objects.create(title="Gizli", base_price=Decimal("90.00"), is_active=False)
+        self.client.force_login(self.user)
+        resp = self.client.post(self.url, {"product_id": hidden.id})
+        self.assertEqual(resp.status_code, 400)
+        self.assertEqual(Favorite.objects.count(), 0)
+
+    def test_favorite_of_a_product_hidden_later_can_still_be_removed(self):
+        Favorite.objects.create(user=self.user, product=self.product)
+        Product.objects.filter(pk=self.product.pk).update(is_active=False)
+        self.client.force_login(self.user)
+        resp = self.client.post(self.url, {"product_id": self.product.id})
+        self.assertEqual(resp.status_code, 200)
+        self.assertFalse(resp.json()["favorited"])
+        self.assertEqual(Favorite.objects.count(), 0)
+
 
 class FavoritesPageTests(TestCase):
     def setUp(self):
@@ -93,6 +109,37 @@ class FavoritesPageTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertFalse(resp.context.get("server_rendered", False))
         self.assertNotContains(resp, "Benzersiz Favori Bluz")
+
+    def test_guest_page_loads_local_favorites_from_list_endpoint(self):
+        # Guest favourites live in localStorage; the page fetches their cards
+        # from favorites_list.
+        resp = self.client.get(self.url)
+        self.assertContains(resp, reverse("catalog:favorites_list"))
+
+
+class GuestFavoritesListTests(TestCase):
+    def setUp(self):
+        self.url = reverse("catalog:favorites_list")
+        self.a = Product.objects.create(title="Krem Triko Kazak", base_price=Decimal("300.00"))
+        self.b = Product.objects.create(title="Siyah Yüksek Bel Tayt", base_price=Decimal("200.00"))
+        self.hidden = Product.objects.create(
+            title="Gizli Bebek Body", base_price=Decimal("90.00"), is_active=False
+        )
+
+    def test_returns_cards_in_given_order(self):
+        resp = self.client.get(self.url, {"ids": f"{self.b.id},{self.a.id}"})
+        self.assertEqual(resp.status_code, 200)
+        body = resp.content.decode()
+        self.assertLess(body.index("Siyah Yüksek Bel Tayt"), body.index("Krem Triko Kazak"))
+
+    def test_skips_hidden_and_garbage_ids(self):
+        resp = self.client.get(self.url, {"ids": f"{self.hidden.id},abc,{self.a.id}"})
+        self.assertContains(resp, "Krem Triko Kazak")
+        self.assertNotContains(resp, "Gizli Bebek Body")
+
+    def test_no_ids_shows_empty_message(self):
+        resp = self.client.get(self.url)
+        self.assertContains(resp, "Henüz favori ürününüz yok")
 
 
 class FavoriteContextProcessorTests(TestCase):
@@ -149,6 +196,13 @@ class FavoriteSyncViewTests(TestCase):
         resp = self._post([self.p1.id, self.p2.id])
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(self.user.favorites.count(), 2)
+
+    def test_sync_skips_hidden_products(self):
+        hidden = Product.objects.create(title="Gizli", base_price=Decimal("90.00"), is_active=False)
+        self.client.force_login(self.user)
+        resp = self._post([self.p1.id, hidden.id])
+        self.assertEqual(resp.json()["count"], 1)
+        self.assertFalse(self.user.favorites.filter(product=hidden).exists())
 
     def test_sync_ignores_invalid_ids(self):
         self.client.force_login(self.user)

@@ -1,22 +1,10 @@
-{% extends "base.html" %}
-{% block title %}Hakkımızda · Abruzzo{% endblock %}
-
-{% block content %}
-<div class="max-w-3xl mx-auto px-4 sm:px-6 py-20 lg:py-28 text-center">
-  <div class="label text-clay mb-5">Hakkımızda</div>
-  <h1 class="font-display text-5xl sm:text-6xl mb-10">Sadeliğin <span class="italic">zarafeti</span></h1>
-  <div class="space-y-6 text-lg text-ink-soft leading-relaxed">
-    <p>
-      Abruzzo, zamansız parçaları modern siluetlerle buluşturan bir kadın giyim markasıdır.
-      Her koleksiyon; özenli kesimleri, kaliteli kumaşları ve sade çizgileriyle gardırobunuzun
-      değişmeyen değerlerini oluşturur.
-    </p>
-    <p>
-      Trend peşinde koşmak yerine kalıcı şıklığa inanıyoruz. Tasarımlarımız, gündelik
-      hayattan özel anlara kadar her yerde kendinizi rahat ve özgüvenli hissetmeniz için
-      düşünüldü.
-    </p>
-  </div>
-  <a href="{% url 'catalog:product_list' %}" class="btn btn-dark mt-12">Koleksiyonu Keşfet</a>
-</div>
+{% extends "core/_info_page.html" %}
+{% block title %}Hakkımızda{% endblock %}
+{% block meta_description %}Abruzzo; rahat, sade ve her gün giyilen kadın giyim parçaları tasarlar.{% endblock %}
+{% block heading %}Hakkımızda{% endblock %}
+{% block body %}
+<p>Abruzzo, her gün rahatça giyilecek sade kadın giyim parçaları tasarlar. Sweatshirt'ten trikoya, bluzdan tayta kadar koleksiyonumuz; dolabınızda uzun süre kalacak, kolayca kombinlenen temel parçalardan oluşur.</p>
+<p>Kumaş seçiminden dikişe kadar her aşamada konforu ve kullanışlılığı öne alıyoruz. Abartıdan uzak kesimler, yumuşak dokular ve her mevsime uyan renkler tercih ediyoruz.</p>
+<p>Ürünlerimizi bir süredir Trendyol mağazamızda sunuyoruz. Bu site, aynı koleksiyonu doğrudan Abruzzo'dan alışveriş yapmak isteyenler için hazırlandı.</p>
+<p>Sorularınız için <a class="underline" href="{% url 'core:contact' %}">bize ulaşabilirsiniz</a>.</p>
 {% endblock %}
