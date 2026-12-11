@@ -2,16 +2,18 @@ import logging
 from dataclasses import dataclass
 from datetime import timedelta
 from decimal import Decimal
+from enum import StrEnum
 
-from django.conf import settings
 from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
 
 from catalog.models import ProductVariant
+from core import pricing
 
 from . import iyzico
 from .models import Order, OrderItem
+from .payment_methods import policy_for
 
 logger = logging.getLogger(__name__)
 
@@ -29,21 +31,6 @@ class OutOfStockError(Exception):
     def __init__(self, lines):
         self.lines = lines
         super().__init__("Yetersiz stok")
-
-
-def shipping_for(subtotal):
-    """Flat fee below the free-shipping threshold, free at or above it."""
-    threshold = Decimal(str(settings.FREE_SHIPPING_THRESHOLD))
-    if subtotal >= threshold:
-        return Decimal("0.00")
-    return Decimal(str(settings.SHIPPING_FLAT_FEE))
-
-
-def cod_fee_for(payment_method):
-    """Kapıda ödemede yapılandırılabilir hizmet farkı; diğer yöntemlerde 0."""
-    if payment_method == Order.PaymentMethod.KAPIDA:
-        return Decimal(str(settings.COD_FEE))
-    return Decimal("0.00")
 
 
 @transaction.atomic
@@ -81,14 +68,11 @@ def create_order_from_cart(*, user, cart, address, payment_method, note=""):
     if unavailable:
         raise OutOfStockError(unavailable)
 
-    shipping = shipping_for(subtotal)
-    cod_fee = cod_fee_for(payment_method)
-    # Havale ve Kart ödeme gelene kadar bekler; Kart'ta stok böylece rezerve edilir.
-    status = (
-        Order.Status.PENDING
-        if payment_method in (Order.PaymentMethod.HAVALE, Order.PaymentMethod.KART)
-        else Order.Status.CONFIRMED
-    )
+    shipping = pricing.shipping_for(subtotal)
+    policy = policy_for(payment_method)
+    cod_fee = policy.extra_fee
+    # Havale ve Kart ödeme gelene kadar PENDING bekler; Kart'ta stok böylece rezerve edilir.
+    status = policy.initial_status
 
     order = Order.objects.create(
         user=user,
@@ -145,7 +129,7 @@ def cancel_order(order):
     return True
 
 
-class PaymentOutcome:
+class PaymentOutcome(StrEnum):
     """settle_card_payment / apply_payment_result sonucu."""
 
     CONFIRMED = "confirmed"    # ödendi, imza + tutar doğru, fraud 1 -> CONFIRMED
@@ -155,9 +139,11 @@ class PaymentOutcome:
     UNCHANGED = "unchanged"    # sipariş zaten PENDING+KART değil: hiçbir şey yapılmadı
 
 
-def _is_waiting_card_payment(order):
-    return (order.status == Order.Status.PENDING
-            and order.payment_method == Order.PaymentMethod.KART)
+def awaiting_card_payment():
+    """Kart ödemesi sonucu bekleyen siparişler (PENDING + KART). Tek tanım: callback,
+    sonuçlandırma ve tembel temizlik hepsi bunu kullanır."""
+    return Order.objects.filter(
+        status=Order.Status.PENDING, payment_method=Order.PaymentMethod.KART)
 
 
 @transaction.atomic
@@ -169,8 +155,8 @@ def apply_payment_result(order, result):
     yalnızca Alıcı iyzico'dan döndükten sonra (callback) ya da token süresi dolduktan
     sonra (tembel temizlik) çağrılmalıdır; süre dolmadan gelen FAILURE kesin değildir.
     """
-    locked = Order.objects.select_for_update().get(pk=order.pk)
-    if not _is_waiting_card_payment(locked):
+    locked = awaiting_card_payment().select_for_update().filter(pk=order.pk).first()
+    if locked is None:
         return PaymentOutcome.UNCHANGED
 
     if result.succeeded:
@@ -198,44 +184,49 @@ def apply_payment_result(order, result):
     return PaymentOutcome.CANCELLED
 
 
-def settle_card_payment(order):
+def settle_card_payment(order, *, timeout=iyzico.TIMEOUT):
     """Bekleyen kart siparişinin sonucunu iyzico'dan sorgulayıp siparişe uygular.
 
     PENDING+KART olmayan siparişte iyzico'ya hiç gidilmez. iyzico'ya ulaşılamazsa
     iyzico.IyzicoError yükselir ve sipariş değişmez. Sorgu kilit dışında yapılır;
-    kilit yalnızca apply_payment_result içinde tutulur.
+    kilit yalnızca apply_payment_result içinde tutulur. `timeout` iyzico sorgusuna gider.
     """
-    order.refresh_from_db(fields=["status", "payment_method", "iyzico_token"])
-    if not _is_waiting_card_payment(order):
+    if not awaiting_card_payment().filter(pk=order.pk).exists():
         return PaymentOutcome.UNCHANGED
+    order.refresh_from_db(fields=["status", "payment_method", "iyzico_token"])
     if not order.iyzico_token:
         # Ödeme sayfası hiç açılmamış: ödenmiş olamaz.
         return PaymentOutcome.CANCELLED if cancel_order(order) else PaymentOutcome.UNCHANGED
-    result = iyzico.retrieve(order.iyzico_token, conversation_id=order.order_number)
+    result = iyzico.retrieve(
+        order.iyzico_token, conversation_id=order.order_number, timeout=timeout)
     return apply_payment_result(order, result)
 
 
 # iyzico token'ı 30 dakikada dolar; bundan sonra gelen FAILURE kesindir (spike #28).
 ABANDONED_CARD_PAYMENT_AFTER = timedelta(minutes=35)
+# Temizlik bir isteğin içinde, eşzamanlı çalışır: gunicorn'un 30 sn'lik sınırına
+# takılmamak için bir geçişte en fazla bu kadar sipariş, kısa timeout'la sorgulanır.
+CLEANUP_BATCH_SIZE = 3
+CLEANUP_RETRIEVE_TIMEOUT = (3, 5)  # (bağlanma, okuma) saniye; callback iyzico.TIMEOUT kullanır
 
 
 def release_abandoned_card_orders():
     """Yarım kalmış kart ödemelerini iyzico'dan sorgulayıp sonuçlandırır (cron'suz).
 
-    35 dakikadan eski PENDING+KART siparişler settle_card_payment ile onaylanır ya da
-    iptal edilip stokları iade edilir. Ödeme kimliği olanlar (fraud incelemesinde,
-    admin bakar) atlanır. iyzico'ya ulaşılamazsa sipariş değişmez, hata yükselmez.
+    35 dakikadan eski PENDING+KART siparişlerin en eski CLEANUP_BATCH_SIZE tanesi
+    settle_card_payment ile onaylanır ya da iptal edilip stokları iade edilir. Ödeme
+    kimliği olanlar (fraud incelemesinde, admin bakar) atlanır. iyzico'ya ulaşılamazsa
+    geçiş orada biter (sipariş değişmez, hata yükselmez); kalanlar sonraki tetikleyicide.
     """
     cutoff = timezone.now() - ABANDONED_CARD_PAYMENT_AFTER
-    stale = Order.objects.filter(
-        status=Order.Status.PENDING,
-        payment_method=Order.PaymentMethod.KART,
+    stale = awaiting_card_payment().filter(
         created_at__lt=cutoff,
         iyzico_payment_id="",
-    )
+    ).order_by("created_at")[:CLEANUP_BATCH_SIZE]
     for order in stale:
         try:
-            settle_card_payment(order)
+            settle_card_payment(order, timeout=CLEANUP_RETRIEVE_TIMEOUT)
         except iyzico.IyzicoError as exc:
-            # Sipariş olduğu gibi kalır; bir sonraki tetikleyicide yeniden denenir.
+            # iyzico yavaş ya da kapalı: sıradakileri de bekletmemek için geçişi bitir.
             logger.warning("iyzico retrieve başarısız (%s): %s", order.order_number, exc)
+            break

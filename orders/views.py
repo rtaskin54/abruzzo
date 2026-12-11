@@ -17,12 +17,12 @@ from cart.cart import Cart
 from .emails import send_order_confirmation_email
 from .forms import CheckoutForm
 from .models import Order
+from .payment_methods import policy_for
 from . import iyzico
 from .services import (
     OutOfStockError,
     PaymentOutcome,
     cancel_order,
-    cod_fee_for,
     create_order_from_cart,
     release_abandoned_card_orders,
     settle_card_payment,
@@ -43,19 +43,18 @@ class PaymentOption:
     label: str
     fee: Decimal
     total: Decimal
-
-    @property
-    def note_template(self):
-        # Her yöntemin kısa açıklaması ayrı bir parçadadır: yeni yöntem = yeni parça.
-        return f"orders/_payment_note_{self.value}.html"
+    note_template: str  # yöntemin kısa açıklaması (payment_methods.PaymentPolicy)
 
 
 def payment_options(form, summary):
     """Formdaki her ödeme yöntemi için ek ücreti ve genel toplamı hesaplar."""
-    return [
-        PaymentOption(value, label, cod_fee_for(value), summary.total + cod_fee_for(value))
-        for value, label in form.fields["payment_method"].choices
-    ]
+    options = []
+    for value, label in form.fields["payment_method"].choices:
+        policy = policy_for(value)
+        fee = policy.extra_fee
+        options.append(
+            PaymentOption(value, label, fee, summary.total + fee, policy.note_template))
+    return options
 
 
 def _after_order_created(request, order):
@@ -65,7 +64,7 @@ def _after_order_created(request, order):
     sayfa yönlendirme (e-posta ödeme onaylanınca callback'te gider). Sepet burada
     DEĞİL, sonuç sayfasında boşaltılır.
     """
-    if order.payment_method == Order.PaymentMethod.KART:
+    if policy_for(order.payment_method).pays_online:
         return _start_card_payment(request, order)
     request.session[CHECKOUT_ORDER_SESSION_KEY] = order.order_number
     send_order_confirmation_email(order)
@@ -155,14 +154,28 @@ def checkout(request):
     })
 
 
+def _settle_checkout_cart(request, order):
+    """Sonuç sayfasında, bu oturumda az önce verilen sipariş için sepeti sonuçlandırır.
+
+    Havale/Kapıda: iptal edilmemişse sepet boşalır. Kart: yalnızca ödeme onaylandıysa
+    (CONFIRMED) boşalır. Sonucu belli olmayan (PENDING: iyzico'ya ulaşılamadı, fraud
+    incelemesi, doğrulanamadı) kart siparişinde sepet ve oturum anahtarı durur; sayfa
+    onaydan sonra yeniden açılınca sepet boşalır. İptalde sepet korunur.
+    """
+    if request.session.get(CHECKOUT_ORDER_SESSION_KEY) != order.order_number:
+        return
+    if policy_for(order.payment_method).pays_online and order.status == Order.Status.PENDING:
+        return
+    del request.session[CHECKOUT_ORDER_SESSION_KEY]
+    if order.status != Order.Status.CANCELLED:
+        Cart(request).clear()
+
+
 @login_required
 def order_confirmation(request, order_number):
-    """Ödeme sonucu sayfası. Az önce verilen sipariş iptal edilmemişse sepeti boşaltır."""
+    """Ödeme sonucu sayfası. Sepeti _settle_checkout_cart kurallarıyla boşaltır."""
     order = get_object_or_404(Order, order_number=order_number, user=request.user)
-    if request.session.get(CHECKOUT_ORDER_SESSION_KEY) == order.order_number:
-        del request.session[CHECKOUT_ORDER_SESSION_KEY]
-        if order.status != Order.Status.CANCELLED:
-            Cart(request).clear()
+    _settle_checkout_cart(request, order)
     return render(request, "orders/order_confirmation.html",
                   {"order": order, "bank_info": settings.BANK_TRANSFER_INFO})
 

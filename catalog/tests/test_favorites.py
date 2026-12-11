@@ -72,6 +72,22 @@ class FavoriteToggleViewTests(TestCase):
         resp = self.client.get(self.url)
         self.assertEqual(resp.status_code, 405)
 
+    def test_hidden_product_cannot_be_favorited(self):
+        hidden = Product.objects.create(title="Gizli", base_price=Decimal("90.00"), is_active=False)
+        self.client.force_login(self.user)
+        resp = self.client.post(self.url, {"product_id": hidden.id})
+        self.assertEqual(resp.status_code, 400)
+        self.assertEqual(Favorite.objects.count(), 0)
+
+    def test_favorite_of_a_product_hidden_later_can_still_be_removed(self):
+        Favorite.objects.create(user=self.user, product=self.product)
+        Product.objects.filter(pk=self.product.pk).update(is_active=False)
+        self.client.force_login(self.user)
+        resp = self.client.post(self.url, {"product_id": self.product.id})
+        self.assertEqual(resp.status_code, 200)
+        self.assertFalse(resp.json()["favorited"])
+        self.assertEqual(Favorite.objects.count(), 0)
+
 
 class FavoritesPageTests(TestCase):
     def setUp(self):
@@ -180,6 +196,13 @@ class FavoriteSyncViewTests(TestCase):
         resp = self._post([self.p1.id, self.p2.id])
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(self.user.favorites.count(), 2)
+
+    def test_sync_skips_hidden_products(self):
+        hidden = Product.objects.create(title="Gizli", base_price=Decimal("90.00"), is_active=False)
+        self.client.force_login(self.user)
+        resp = self._post([self.p1.id, hidden.id])
+        self.assertEqual(resp.json()["count"], 1)
+        self.assertFalse(self.user.favorites.filter(product=hidden).exists())
 
     def test_sync_ignores_invalid_ids(self):
         self.client.force_login(self.user)

@@ -3,11 +3,11 @@ from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.http import HttpResponse
 from django.shortcuts import render
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 
 from catalog.queries import new_products
 
-from .models import ContactMessage, Subscriber
+from .models import Subscriber
 
 
 def home(request):
@@ -19,28 +19,9 @@ def about(request):
     return render(request, "core/about.html")
 
 
+@require_GET
 def contact(request):
-    if request.method == "POST":
-        name = (request.POST.get("name") or "").strip()
-        email = (request.POST.get("email") or "").strip()
-        message = (request.POST.get("message") or "").strip()
-        errors = {}
-        if not name:
-            errors["name"] = "Lütfen adınızı girin."
-        try:
-            validate_email(email)
-        except ValidationError:
-            errors["email"] = "Geçerli bir e-posta adresi girin."
-        if not message:
-            errors["message"] = "Lütfen mesajınızı yazın."
-        if errors:
-            return render(
-                request,
-                "core/_contact_form.html",
-                {"errors": errors, "name": name, "email": email, "message": message},
-            )
-        ContactMessage.objects.create(name=name, email=email, message=message)
-        return render(request, "core/_contact_form.html", {"sent": True})
+    # #41: İletişim yalnızca e-posta/telefon; form yok (ContactMessage modeli kodda kalır).
     return render(request, "core/contact.html")
 
 

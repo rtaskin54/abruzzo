@@ -100,7 +100,8 @@ class CardCheckoutTests(TestCase):
         confirmation = reverse("orders:confirmation", args=[order.order_number])
         self.assertEqual(resp.status_code, 303)
         self.assertEqual(resp["Location"], confirmation)
-        retrieve.assert_called_once_with("tok-1", conversation_id=order.order_number)
+        retrieve.assert_called_once_with(
+            "tok-1", conversation_id=order.order_number, timeout=iyzico.TIMEOUT)
         order.refresh_from_db()
         self.assertEqual(order.status, Order.Status.CONFIRMED)
         self.assertIsNotNone(order.paid_at)
@@ -131,6 +132,8 @@ class CardCheckoutTests(TestCase):
         self.assertEqual(self.stock(), 3)
         resp = self.client.get(resp["Location"])
         self.assertContains(resp, "Ödemeniz kontrol ediliyor")
+        self.assertContains(resp, "sepetiniz korunuyor")
+        self.assertContains(self.cart_page(), "Siyah Tayt")  # sonuç belli değil: sepet durur
 
     def test_invalid_signature_does_not_confirm(self):
         self.pay_with_card()
@@ -140,6 +143,8 @@ class CardCheckoutTests(TestCase):
         order.refresh_from_db()
         self.assertEqual(order.status, Order.Status.PENDING)
         self.assertIsNone(order.paid_at)
+        self.client.get(resp["Location"])
+        self.assertContains(self.cart_page(), "Siyah Tayt")
 
     def test_second_callback_changes_nothing(self):
         self.pay_with_card()
@@ -159,6 +164,22 @@ class CardCheckoutTests(TestCase):
             resp = client.post(settings.IYZICO_CALLBACK_PATH, {"token": "tok-1"})
         self.assertEqual(resp.status_code, 303)
         self.assertEqual(Order.objects.get().status, Order.Status.PENDING)
+        resp = self.client.get(resp["Location"])
+        self.assertContains(resp, "Ödemeniz kontrol ediliyor")
+        self.assertContains(self.cart_page(), "Siyah Tayt")
+
+    def test_cart_is_cleared_once_pending_card_order_is_later_confirmed(self):
+        # Sonuç sayfası önce PENDING gördü (sepet durdu); ödeme sonra onaylanınca
+        # sonuç sayfasını yeniden açmak sepeti boşaltır.
+        self.pay_with_card()
+        order = Order.objects.get()
+        self.callback(paid(order, fraud_status=0))
+        confirmation = reverse("orders:confirmation", args=[order.order_number])
+        self.client.get(confirmation)
+        self.assertContains(self.cart_page(), "Siyah Tayt")
+        Order.objects.filter(pk=order.pk).update(status=Order.Status.CONFIRMED)
+        self.client.get(confirmation)
+        self.assertContains(self.cart_page(), "Sepetiniz boş")
 
     def test_unknown_token_redirects_to_cart(self):
         resp, retrieve = self.callback(declined())

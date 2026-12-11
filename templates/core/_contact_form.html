@@ -1,8 +1,0 @@
-{# İletişim formu Demo'da bağlanmıyor (#27); view kodda kaldığı için yalnızca sonucu gösterir. #}
-<div>
-  {% if sent %}
-    <p>Mesajınız alındı, teşekkürler.</p>
-  {% else %}
-    <ul class="errorlist">{% for message in errors.values %}<li>{{ message }}</li>{% endfor %}</ul>
-  {% endif %}
-</div>

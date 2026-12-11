@@ -7,7 +7,7 @@
   payment_options (views.PaymentOption listesi), selected_method, selected_address.
   Ödeme yöntemleri form seçeneklerinden gelir; her yöntemin açıklaması
   orders/_payment_note_<değer>.html parçasındadır. Yeni yöntem eklemek için:
-  Order.PaymentMethod'a değer + o parça (+ gerekiyorsa cod_fee_for'da ücret).
+  Order.PaymentMethod'a değer + orders/payment_methods.py'de politika + o parça.
 {% endcomment %}
 <div class="page pb-12" x-data="{ method: '{{ selected_method }}' }">
   {% include "partials/_page_title.html" with title="Ödeme" %}

@@ -82,7 +82,7 @@ def _signature_ok(text, received):
     return bool(received) and hmac.compare_digest(_signature(text), str(received))
 
 
-def _post(path, payload):
+def _post(path, payload, timeout=TIMEOUT):
     body = json.dumps(payload, separators=(",", ":"), ensure_ascii=False)
     rnd = f"{int(time.time() * 1000)}{secrets.token_hex(4)}"
     auth = base64.b64encode(
@@ -100,7 +100,7 @@ def _post(path, payload):
             settings.IYZICO_BASE_URL.rstrip("/") + path,
             data=body.encode("utf-8"),
             headers=headers,
-            timeout=TIMEOUT,
+            timeout=timeout,
         )
     except requests.RequestException as exc:
         raise IyzicoError(f"iyzico'ya ulaşılamadı: {exc.__class__.__name__}") from exc
@@ -209,15 +209,16 @@ def initialize(order, *, callback_url, buyer_ip):
     return CheckoutSession(token=token, payment_page_url=data.get("paymentPageUrl", ""))
 
 
-def retrieve(token, *, conversation_id):
+def retrieve(token, *, conversation_id, timeout=TIMEOUT):
     """Token'ın ödeme sonucunu sorgular. Ulaşılamazsa IyzicoError fırlatır.
 
     `status: failure` yanıtları (ödenmemiş, reddedilmiş ya da bilinmeyen token)
-    istisna değil, `succeeded == False` olan bir PaymentResult'tır.
+    istisna değil, `succeeded == False` olan bir PaymentResult'tır. `timeout`
+    (bağlanma, okuma) saniyedir; bir isteği bekleten çağıranlar kısaltabilir.
     """
     data = _post(RETRIEVE_PATH, {
         "locale": "tr", "conversationId": conversation_id, "token": token,
-    })
+    }, timeout=timeout)
     status = data.get("status", "")
     payment_status = data.get("paymentStatus", "")
     signature_valid = False
