@@ -2,6 +2,7 @@ import logging
 from dataclasses import dataclass
 from datetime import timedelta
 from decimal import Decimal
+from enum import StrEnum
 
 from django.db import transaction
 from django.db.models import F
@@ -128,7 +129,7 @@ def cancel_order(order):
     return True
 
 
-class PaymentOutcome:
+class PaymentOutcome(StrEnum):
     """settle_card_payment / apply_payment_result sonucu."""
 
     CONFIRMED = "confirmed"    # ödendi, imza + tutar doğru, fraud 1 -> CONFIRMED
@@ -138,9 +139,11 @@ class PaymentOutcome:
     UNCHANGED = "unchanged"    # sipariş zaten PENDING+KART değil: hiçbir şey yapılmadı
 
 
-def _is_waiting_card_payment(order):
-    return (order.status == Order.Status.PENDING
-            and order.payment_method == Order.PaymentMethod.KART)
+def awaiting_card_payment():
+    """Kart ödemesi sonucu bekleyen siparişler (PENDING + KART). Tek tanım: callback,
+    sonuçlandırma ve tembel temizlik hepsi bunu kullanır."""
+    return Order.objects.filter(
+        status=Order.Status.PENDING, payment_method=Order.PaymentMethod.KART)
 
 
 @transaction.atomic
@@ -152,8 +155,8 @@ def apply_payment_result(order, result):
     yalnızca Alıcı iyzico'dan döndükten sonra (callback) ya da token süresi dolduktan
     sonra (tembel temizlik) çağrılmalıdır; süre dolmadan gelen FAILURE kesin değildir.
     """
-    locked = Order.objects.select_for_update().get(pk=order.pk)
-    if not _is_waiting_card_payment(locked):
+    locked = awaiting_card_payment().select_for_update().filter(pk=order.pk).first()
+    if locked is None:
         return PaymentOutcome.UNCHANGED
 
     if result.succeeded:
@@ -188,9 +191,9 @@ def settle_card_payment(order, *, timeout=iyzico.TIMEOUT):
     iyzico.IyzicoError yükselir ve sipariş değişmez. Sorgu kilit dışında yapılır;
     kilit yalnızca apply_payment_result içinde tutulur. `timeout` iyzico sorgusuna gider.
     """
-    order.refresh_from_db(fields=["status", "payment_method", "iyzico_token"])
-    if not _is_waiting_card_payment(order):
+    if not awaiting_card_payment().filter(pk=order.pk).exists():
         return PaymentOutcome.UNCHANGED
+    order.refresh_from_db(fields=["status", "payment_method", "iyzico_token"])
     if not order.iyzico_token:
         # Ödeme sayfası hiç açılmamış: ödenmiş olamaz.
         return PaymentOutcome.CANCELLED if cancel_order(order) else PaymentOutcome.UNCHANGED
@@ -216,9 +219,7 @@ def release_abandoned_card_orders():
     geçiş orada biter (sipariş değişmez, hata yükselmez); kalanlar sonraki tetikleyicide.
     """
     cutoff = timezone.now() - ABANDONED_CARD_PAYMENT_AFTER
-    stale = Order.objects.filter(
-        status=Order.Status.PENDING,
-        payment_method=Order.PaymentMethod.KART,
+    stale = awaiting_card_payment().filter(
         created_at__lt=cutoff,
         iyzico_payment_id="",
     ).order_by("created_at")[:CLEANUP_BATCH_SIZE]
