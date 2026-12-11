@@ -87,25 +87,15 @@ class NewsletterTests(TestCase):
         self.assertEqual(self.client.get(reverse("core:newsletter")).status_code, 405)
 
 
-class ContactFormTests(TestCase):
-    def test_valid_message_saved(self):
+class ContactPageTests(TestCase):
+    def test_post_is_not_accepted_and_saves_nothing(self):
+        # #41: İletişim formu yok; sayfa yalnızca e-posta/telefon gösterir.
         resp = self.client.post(
             reverse("core:contact"),
             {"name": "Ada", "email": "ada@example.com", "message": "Merhaba"},
         )
-        self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, "alındı")
-        msg = ContactMessage.objects.get()
-        self.assertEqual(msg.name, "Ada")
-        self.assertFalse(msg.is_read)
-
-    def test_missing_fields_show_errors_and_save_nothing(self):
-        resp = self.client.post(
-            reverse("core:contact"),
-            {"name": "", "email": "bozuk", "message": ""},
-        )
+        self.assertEqual(resp.status_code, 405)
         self.assertEqual(ContactMessage.objects.count(), 0)
-        self.assertContains(resp, "girin")
 
     def test_get_shows_contact_details_without_form(self):
         # Demo: contact is e-mail/phone only, no form (#27)
