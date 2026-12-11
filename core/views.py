@@ -5,23 +5,14 @@ from django.http import HttpResponse
 from django.shortcuts import render
 from django.views.decorators.http import require_POST
 
-from catalog.models import Product
+from catalog.queries import new_products
 
 from .models import ContactMessage, Subscriber
 
 
-# "Yeni" şeridi: en son eklenen aktif Ürün'ler. created_at değerlerinin hepsi
-# aynı gün olduğundan sıra -id ile yapılır (spec #27).
-HOME_NEW_COUNT = 24
-
-
 def home(request):
-    new_products = (
-        Product.objects.filter(is_active=True)
-        .prefetch_related("images")
-        .order_by("-id")[:HOME_NEW_COUNT]
-    )
-    return render(request, "core/home.html", {"new_products": new_products})
+    # "Yeni" şeridi: /yeni/ sayfasıyla aynı küme (son 24 aktif Ürün, -id).
+    return render(request, "core/home.html", {"new_products": new_products()})
 
 
 def about(request):
