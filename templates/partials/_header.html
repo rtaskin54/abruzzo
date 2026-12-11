@@ -35,8 +35,7 @@
       </a>
       <a href="{% url 'cart:detail' %}" class="relative -mr-2 p-2" aria-label="Sepet ({{ cart|length }} ürün)">
         <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
-        <span id="cart-count"{% if not cart|length %} hidden{% endif %}
-              class="absolute right-0 top-0 flex size-4 items-center justify-center rounded-full bg-ink text-[10px] font-medium text-bg">{{ cart|length }}</span>
+        {% include "cart/_cart_count.html" %}
       </a>
     </div>
   </div>
