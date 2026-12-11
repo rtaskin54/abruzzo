@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.db.models import Count
@@ -99,7 +100,7 @@ def returns(request):
 
 
 def shipping(request):
-    return render(request, "core/shipping.html")
+    return render(request, "core/shipping.html", {"cod_fee": settings.COD_FEE})
 
 
 def faq(request):
