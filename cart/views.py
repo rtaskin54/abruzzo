@@ -3,7 +3,6 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from catalog.models import ProductVariant
-from catalog.sizes import is_standard_size
 
 from .cart import Cart
 
@@ -51,11 +50,7 @@ def cart_add(request):
                 "cart": cart,
                 "variant": variant,
                 "error": error,
-                "size_label": (
-                    variant.size.name
-                    if variant and variant.size_id and not is_standard_size(variant.size.name)
-                    else ""
-                ),
+                "size_label": variant.size_label if variant else "",
             },
         )
     if error:

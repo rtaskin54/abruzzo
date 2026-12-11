@@ -11,7 +11,6 @@ from django.views.decorators.http import require_POST
 from .filters import ProductFilter
 from .models import Category, Favorite, Product
 from .queries import new_products
-from .sizes import sort_variants_by_size
 
 # slug -> (order_by field, human label). "En Yeni" sorts by -id: every
 # created_at in the catalogue is the same day (#27), so it can't order.
@@ -134,18 +133,14 @@ def product_detail(request, slug):
         slug=slug,
         is_active=True,
     )
-    variants = sort_variants_by_size(
-        v for v in product.variants.all() if v.is_active
-    )
     related = _related_products(product, limit=4)
     context = {
         "product": product,
         "images": list(product.images.all()),
         "attributes": list(product.attributes.all()),
-        "variants": variants,
-        # Bedensiz Ürün = tek varyant (bedeni yok ya da "Standart"): beden bölümü yok.
-        "has_sizes": len(variants) > 1,
-        "sold_out": not any(v.in_stock for v in variants),
+        "variants": product.selectable_variants,
+        "has_sizes": product.has_sizes,
+        "sold_out": product.sold_out,
         "related_products": related,
     }
     return render(request, "catalog/product_detail.html", context)
