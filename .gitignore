@@ -58,3 +58,6 @@ Thumbs.db
 
 # prepare_demo_catalog için geçici derleme DB'si (#33)
 /_demo_build.sqlite3
+
+# Playwright webServer DB (#42)
+/e2e.sqlite3
