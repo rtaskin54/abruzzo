@@ -163,3 +163,27 @@ class LoadMoreTests(TestCase):
 
         self.assertEqual(len(shown_titles(resp)), 24)
         self.assertIsNone(load_more_url(resp))
+
+
+class NewPageTests(TestCase):
+    def setUp(self):
+        self.sweat = Category.objects.create(name="Sweatshirt", order=1)
+        self.tayt = Category.objects.create(name="Tayt", order=2)
+
+    def test_shows_last_24_active_products_newest_first(self):
+        for i in range(30):
+            make_product(f"Ürün {i:02d}", self.sweat if i % 2 else self.tayt)
+        make_product("Gizli Son Ürün", self.sweat, is_active=False)
+
+        resp = self.client.get(reverse("catalog:new"))
+
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(shown_titles(resp), [f"Ürün {i:02d}" for i in range(29, 5, -1)])
+        self.assertIsNone(load_more_url(resp))
+
+    def test_new_link_in_header_points_to_new_page(self):
+        make_product("Gri Sweatshirt", self.sweat)
+
+        resp = self.client.get(reverse("core:home"))
+
+        self.assertContains(resp, f'href="{reverse("catalog:new")}"')

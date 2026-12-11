@@ -10,6 +10,7 @@ from django.views.decorators.http import require_POST
 
 from .filters import ProductFilter
 from .models import Category, Favorite, Product
+from .queries import new_products
 
 # slug -> (order_by field, human label). "En Yeni" sorts by -id: every
 # created_at in the catalogue is the same day (#27), so it can't order.
@@ -99,6 +100,16 @@ def product_list(request):
         request, page_obj, product_filter, sort,
         heading="Tüm Ürünler", current_category=None, show_controls=True,
     )
+
+
+def new_arrivals(request):
+    """"Yeni": a fixed set (last 24 active), so no filter, sort or "load more"."""
+    products = list(new_products())
+    return render(request, "catalog/product_list.html", {
+        "heading": "Yeni",
+        "products": products,
+        "total_count": len(products),
+    })
 
 
 def category_detail(request, slug):
