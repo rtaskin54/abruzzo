@@ -20,12 +20,12 @@ There is also no `db.sqlite3` in a fresh checkout: `migrate` then `seed_if_empty
 - **Run dev server:** `venv/Scripts/python.exe manage.py runserver` (storefront at `/`, admin at `/admin/`)
 - **Django unit tests (all):** `venv/Scripts/python.exe manage.py test`
 - **Single test module/class/method:** `venv/Scripts/python.exe manage.py test orders.tests.test_services` (or `...test_services.CreateOrderTests.test_decrements_stock`)
-- **E2E (Playwright):** `npm test` (chromium only, parallel) — but **cross-browser / heavy-page suites MUST use `npm run test:all` (`--workers=1`)** or they OOM / 30s-timeout.
+- **E2E (Playwright):** `npm test` — one core-flow spec (`tests/core-flow.spec.ts`: home → category → PDP → add to cart → login/register → Havale checkout → confirmation) on `desktop` and `mobile` (Chromium) projects, `workers: 1`. No visual snapshots.
 - **CSS (Tailwind v4 CLI):** `npm run css:build` (one-off) or `npm run css:watch` next to `runserver`. Source `static/src/app.css` → output `static/css/app.css`, which is **committed**; rebuild and commit it after any template/class change, or CI's stale-CSS check fails.
 
 ### E2E gotchas (hard-won)
-- Playwright's `webServer` runs `manage.py runserver 127.0.0.1:8001 --noreload` and `reuseExistingServer` is true locally. **Kill any stale server on :8001 before running E2E** (`netstat.exe -ano | grep :8001` → `taskkill //PID <pid> //F`), otherwise Playwright reuses an old process running stale code.
-- Local E2E runs against the **live dev DB** (the 406-product catalog), so heavy nav + parallel workers cause timeouts — use `--workers=1`. CI seeds a fresh DB and is fine.
+- Playwright's `webServer` runs `migrate && seed_if_empty && runserver 127.0.0.1:8001 --noreload` with `DEBUG=True`, `BASIC_AUTH_PASSWORD=''` and its own DB `DATABASE_URL=sqlite:///e2e.sqlite3` (gitignored; delete it for a clean DB). `reuseExistingServer` is true locally. **Kill any stale server on :8001 before running E2E** (`netstat.exe -ano | grep :8001` → `taskkill //PID <pid> //F`), otherwise Playwright reuses an old process running stale code.
+- The spec registers a fresh buyer (unique e-mail) and adds an address on each run, so it needs only the seeded catalog. Product images live on R2 and don't load locally; don't assert on them.
 
 ## Architecture
 
