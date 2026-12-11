@@ -4,6 +4,7 @@ from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+from django.urls import reverse
 
 from accounts.models import Address
 from catalog.models import Product, ProductVariant, Size
@@ -121,3 +122,19 @@ class SettleCardPaymentTests(CardOrderMixin, TestCase):
                 settle_card_payment(self.order)
         self.order.refresh_from_db()
         self.assertEqual(self.order.status, Order.Status.PENDING)
+
+
+class CardOrderAdminTests(CardOrderMixin, TestCase):
+    def test_paid_card_order_shows_method_and_payment_time_in_admin(self):
+        with mock.patch("orders.iyzico.retrieve", return_value=paid(self.order)):
+            settle_card_payment(self.order)
+        self.order.refresh_from_db()
+        admin = User.objects.create_superuser("admin", "admin@x.com", "x")
+        self.client.force_login(admin)
+        resp = self.client.get(reverse("admin:orders_order_changelist"))
+        self.assertContains(resp, "Ödeme zamanı")
+        self.assertContains(resp, "Kart")
+        self.assertContains(resp, "Onaylandı")
+        resp = self.client.get(reverse("admin:orders_order_change", args=[self.order.pk]))
+        self.assertContains(resp, "39334511")
+        self.assertContains(resp, "tok-1")
