@@ -1,21 +1,69 @@
-{% load catalog_extras %}
-{# Sepet satırları. HTMX ekle/güncelle/sil yanıtı olarak tek başına da döner. #}
+{% load catalog_extras thumbnail %}
+{% comment %}
+  Sepet satırları + özet (#37). Sepet sayfası ve HTMX ekle/güncelle/sil yanıtı
+  bu parçayı kullanır. Bağlam: cart. Adet ve çıkarma formları sade POST'tur
+  (sayfa yenilenir, header sayacı da güncellenir).
+{% endcomment %}
 {% if cart|length %}
-  <ul class="divide-y divide-line border-y border-line">
-    {% for row in cart %}
-      <li class="flex justify-between gap-4 py-4">
-        <div>
-          <a href="{{ row.product.get_absolute_url }}">{{ row.product.title }}</a>
-          <p class="text-xs text-muted">{% if row.variant.size %}{{ row.variant.size.name }} · {% endif %}{{ row.quantity }} adet</p>
-        </div>
-        <p class="shrink-0">{{ row.line_total|tl }}</p>
-      </li>
-    {% endfor %}
-  </ul>
-  <div class="mt-6 flex items-center justify-between">
-    <p>Toplam <strong class="font-medium">{{ cart.total|tl }}</strong></p>
-    <a href="{% url 'orders:checkout' %}" class="btn">Ödemeye geç</a>
+  {% with s=cart.summary %}
+  <div class="lg:grid lg:grid-cols-[1fr_22rem] lg:items-start lg:gap-12">
+    <ul class="divide-y divide-line border-y border-line">
+      {% for row in cart %}
+        <li class="flex gap-4 py-4">
+          <a href="{{ row.product.get_absolute_url }}" class="block w-20 shrink-0 bg-surface">
+            {% with image=row.product.primary_image %}
+              {% if image %}<img src="{{ image|thumbnail_url:'thumb' }}" alt="{{ row.product.title }}" width="120" height="160" class="aspect-[3/4] w-full object-cover">{% endif %}
+            {% endwith %}
+          </a>
+          <div class="flex min-w-0 flex-1 flex-col">
+            <div class="flex justify-between gap-4">
+              <div class="min-w-0">
+                <a href="{{ row.product.get_absolute_url }}" class="line-clamp-2 leading-snug">{{ row.product.title }}</a>
+                {% if row.variant.size %}<p class="mt-1 text-xs text-muted">Beden: {{ row.variant.size.name }}</p>{% endif %}
+                <p class="mt-1 text-xs text-muted">{{ row.unit_price|tl }}</p>
+              </div>
+              <p class="shrink-0 font-medium">{{ row.line_total|tl }}</p>
+            </div>
+            <div class="mt-auto flex items-center justify-between pt-3">
+              <div class="flex items-center border border-line" aria-label="Adet">
+                <form method="post" action="{% url 'cart:update' %}">{% csrf_token %}
+                  <input type="hidden" name="variant_id" value="{{ row.variant.id }}">
+                  <input type="hidden" name="quantity" value="{{ row.quantity|add:'-1' }}">
+                  <button type="submit" class="size-9 text-lg leading-none" aria-label="Adedi azalt">−</button>
+                </form>
+                <span class="w-8 text-center text-sm" aria-live="polite">{{ row.quantity }}</span>
+                <form method="post" action="{% url 'cart:update' %}">{% csrf_token %}
+                  <input type="hidden" name="variant_id" value="{{ row.variant.id }}">
+                  <input type="hidden" name="quantity" value="{{ row.quantity|add:'1' }}">
+                  <button type="submit" class="size-9 text-lg leading-none" aria-label="Adedi artır"{% if row.quantity >= row.variant.stock %} disabled{% endif %}>+</button>
+                </form>
+              </div>
+              <form method="post" action="{% url 'cart:remove' %}">{% csrf_token %}
+                <input type="hidden" name="variant_id" value="{{ row.variant.id }}">
+                <button type="submit" class="text-xs text-muted underline underline-offset-4 hover:text-ink">Kaldır</button>
+              </form>
+            </div>
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+
+    <aside class="mt-8 bg-surface p-5 lg:mt-0">
+      <h2 class="text-h3">Sipariş özeti</h2>
+      <dl class="mt-4 space-y-2 text-sm">
+        <div class="flex justify-between"><dt class="text-ink-2">Ara toplam</dt><dd>{{ s.subtotal|tl }}</dd></div>
+        <div class="flex justify-between"><dt class="text-ink-2">Kargo</dt><dd>{% if s.shipping %}{{ s.shipping|tl }}{% else %}Ücretsiz{% endif %}</dd></div>
+        <div class="flex justify-between border-t border-line pt-3 text-base font-medium"><dt>Toplam</dt><dd>{{ s.total|tl }}</dd></div>
+      </dl>
+      {% if s.free_shipping_remaining %}
+        <p class="mt-3 text-xs text-ink-2">Ücretsiz kargo için <strong class="font-medium">{{ s.free_shipping_remaining|tl }}</strong> daha ekleyin.</p>
+      {% endif %}
+      <p class="mt-1 text-xs text-muted">Kapıda ödeme seçilirse ek ücret ödeme adımında eklenir.</p>
+      <a href="{% url 'orders:checkout' %}" class="btn mt-5 w-full">Ödemeye geç</a>
+      <a href="{% url 'catalog:product_list' %}" class="mt-3 block text-center text-xs text-muted underline underline-offset-4">Alışverişe devam et</a>
+    </aside>
   </div>
+  {% endwith %}
 {% else %}
   <div class="py-12 text-center">
     <p class="text-ink-2">Sepetiniz boş.</p>

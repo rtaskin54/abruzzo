@@ -1,8 +1,20 @@
+from dataclasses import dataclass
 from decimal import Decimal
 
+from django.conf import settings
+
 from catalog.models import ProductVariant
+from orders.services import shipping_for
 
 CART_SESSION_KEY = "cart"
+
+
+@dataclass(frozen=True)
+class CartSummary:
+    subtotal: Decimal
+    shipping: Decimal
+    total: Decimal
+    free_shipping_remaining: Decimal
 
 
 class Cart:
@@ -79,3 +91,20 @@ class Cart:
     @property
     def total(self):
         return sum((row["line_total"] for row in self), Decimal("0.00"))
+
+    @property
+    def summary(self):
+        """Ara toplam, kargo, genel toplam ve ücretsiz kargoya kalan tutar.
+
+        Ödeme yöntemine bağlı ek ücretler (Kapıda) burada yoktur; onlar
+        ödeme sayfasında eklenir.
+        """
+        subtotal = self.total
+        shipping = shipping_for(subtotal)
+        threshold = Decimal(str(settings.FREE_SHIPPING_THRESHOLD))
+        return CartSummary(
+            subtotal=subtotal,
+            shipping=shipping,
+            total=subtotal + shipping,
+            free_shipping_remaining=max(threshold - subtotal, Decimal("0.00")),
+        )

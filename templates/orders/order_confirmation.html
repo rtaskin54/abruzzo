@@ -1,8 +1,20 @@
 {% extends "base.html" %}
-{% block title %}Siparişiniz alındı{% endblock %}
+{% block title %}{% if order.status == "cancelled" %}Sipariş iptal edildi{% else %}Siparişiniz alındı{% endif %}{% endblock %}
 {% block content %}
-<div class="page max-w-2xl">
-  {% include "partials/_page_title.html" with title="Siparişiniz alındı" eyebrow="Teşekkürler" %}
+{# Ödeme sonucu sayfası (#37). Bağlam: order, bank_info. İptal edilmiş siparişte sepet korunur. #}
+<div class="page max-w-2xl pb-12">
+  {% if order.status == "cancelled" %}
+    {% include "partials/_page_title.html" with title="Sipariş iptal edildi" eyebrow="Ödeme tamamlanmadı" %}
+    <p class="mb-6 text-ink-2">Siparişiniz tamamlanamadı. Sepetiniz korunuyor, yeniden deneyebilirsiniz.</p>
+    <a href="{% url 'cart:detail' %}" class="btn mb-8">Sepete dön</a>
+  {% else %}
+    {% include "partials/_page_title.html" with title="Siparişiniz alındı" eyebrow="Teşekkürler" %}
+    <p class="mb-6 text-ink-2">Sipariş özetini <strong class="font-medium">{{ order.email }}</strong> adresine gönderdik.</p>
+  {% endif %}
   {% include "orders/_order_summary.html" %}
+  <div class="mt-8 flex flex-wrap gap-3">
+    <a href="{% url 'orders:order_list' %}" class="btn-outline">Siparişlerim</a>
+    <a href="{% url 'catalog:product_list' %}" class="btn-outline">Alışverişe devam et</a>
+  </div>
 </div>
 {% endblock %}
