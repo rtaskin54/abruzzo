@@ -53,3 +53,12 @@ services:
       # Demo erişim kapısı (core.middleware.BasicAuthMiddleware); boşsa kapalı.
       - key: BASIC_AUTH_PASSWORD
         sync: false
+      # iyzico Checkout Form (kart ödemesi, sandbox). BASE_URL boşsa sandbox varsayılır.
+      - key: IYZICO_API_KEY
+        sync: false
+      - key: IYZICO_SECRET_KEY
+        sync: false
+      - key: IYZICO_BASE_URL
+        sync: false
+      - key: IYZICO_SUBMERCHANT_KEY
+        sync: false            # yalnız marketplace sandbox hesabında gerekir
