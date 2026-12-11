@@ -191,3 +191,8 @@ class RetrieveTests(TestCase):
         with mock.patch("orders.iyzico.requests.post", side_effect=requests.Timeout):
             with self.assertRaises(iyzico.IyzicoError):
                 iyzico.retrieve("tok-1", conversation_id="AB-1")
+
+    def test_caller_can_shorten_the_timeout(self):
+        with mock.patch("orders.iyzico.requests.post", return_value=self._success()) as post:
+            iyzico.retrieve("tok-1", conversation_id="AB-1", timeout=(3, 5))
+        self.assertEqual(post.call_args.kwargs["timeout"], (3, 5))

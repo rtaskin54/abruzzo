@@ -9,9 +9,15 @@ from django.utils import timezone
 from catalog.models import ProductVariant
 from orders import iyzico
 from orders.models import Order
-from orders.services import release_abandoned_card_orders
+from orders.services import (
+    CLEANUP_BATCH_SIZE,
+    CLEANUP_RETRIEVE_TIMEOUT,
+    create_order_from_cart,
+    release_abandoned_card_orders,
+)
 
 from .test_card_payment import CardOrderMixin, declined, paid
+from .test_services import make_cart
 
 
 class ReleaseAbandonedCardOrdersTests(CardOrderMixin, TestCase):
@@ -28,7 +34,8 @@ class ReleaseAbandonedCardOrdersTests(CardOrderMixin, TestCase):
         self.age(36)
         retrieve = mock.Mock(return_value=declined())
         self.release(retrieve)
-        retrieve.assert_called_once_with("tok-1", conversation_id=self.order.order_number)
+        retrieve.assert_called_once_with(
+            "tok-1", conversation_id=self.order.order_number, timeout=CLEANUP_RETRIEVE_TIMEOUT)
         self.assertEqual(self.order.status, Order.Status.CANCELLED)
         self.assertEqual(self.stock(), 5)
 
@@ -62,6 +69,51 @@ class ReleaseAbandonedCardOrdersTests(CardOrderMixin, TestCase):
         self.release(retrieve)
         retrieve.assert_not_called()
         self.assertEqual(self.order.status, Order.Status.PENDING)
+
+    def make_stale_orders(self, count):
+        """count adet daha 36+ dakikalık kart siparişi; en eskisi listenin başında."""
+        address = self.user.addresses.get()
+        ProductVariant.objects.filter(pk=self.variant.pk).update(stock=3 + count)
+        orders = []
+        for i in range(count):
+            order = create_order_from_cart(
+                user=self.user, cart=make_cart([(self.variant, 1)]), address=address,
+                payment_method=Order.PaymentMethod.KART,
+            )
+            Order.objects.filter(pk=order.pk).update(
+                iyzico_token=f"tok-x{i}",
+                created_at=timezone.now() - timedelta(minutes=100 - i))
+            orders.append(order)
+        return orders
+
+    def test_one_pass_settles_only_the_oldest_few_orders(self):
+        # Gunicorn'un 30 sn'lik sınırına takılmamak için bir geçişte en fazla
+        # CLEANUP_BATCH_SIZE sipariş sorgulanır; kalanlar sonraki geçişe kalır.
+        self.assertEqual(CLEANUP_BATCH_SIZE, 3)
+        self.age(36)  # en yenisi
+        older = self.make_stale_orders(4)
+        retrieve = mock.Mock(return_value=declined())
+        self.release(retrieve)
+        self.assertEqual(retrieve.call_count, 3)
+        statuses = [Order.objects.get(pk=o.pk).status for o in older]
+        self.assertEqual(statuses, [Order.Status.CANCELLED] * 3 + [Order.Status.PENDING])
+        self.assertEqual(self.order.status, Order.Status.PENDING)
+
+        self.release(mock.Mock(return_value=declined()))  # sonraki geçiş kalanları bitirir
+        self.assertEqual(self.order.status, Order.Status.CANCELLED)
+
+    def test_pass_stops_at_first_iyzico_failure(self):
+        self.age(36)
+        self.make_stale_orders(2)
+        retrieve = mock.Mock(side_effect=iyzico.IyzicoError("timeout"))
+        self.release(retrieve)
+        retrieve.assert_called_once()
+        self.assertEqual(
+            Order.objects.filter(status=Order.Status.PENDING).count(), 3)
+
+    def test_cleanup_uses_a_shorter_timeout_than_the_callback(self):
+        self.assertLess(sum(CLEANUP_RETRIEVE_TIMEOUT), sum(iyzico.TIMEOUT))
+        self.assertLessEqual(sum(CLEANUP_RETRIEVE_TIMEOUT) * CLEANUP_BATCH_SIZE, 30)
 
     def test_iyzico_unreachable_leaves_order_unchanged(self):
         self.age(36)

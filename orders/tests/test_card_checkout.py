@@ -100,7 +100,8 @@ class CardCheckoutTests(TestCase):
         confirmation = reverse("orders:confirmation", args=[order.order_number])
         self.assertEqual(resp.status_code, 303)
         self.assertEqual(resp["Location"], confirmation)
-        retrieve.assert_called_once_with("tok-1", conversation_id=order.order_number)
+        retrieve.assert_called_once_with(
+            "tok-1", conversation_id=order.order_number, timeout=iyzico.TIMEOUT)
         order.refresh_from_db()
         self.assertEqual(order.status, Order.Status.CONFIRMED)
         self.assertIsNotNone(order.paid_at)

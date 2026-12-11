@@ -64,7 +64,8 @@ class SettleCardPaymentTests(CardOrderMixin, TestCase):
     def test_successful_payment_confirms_and_records_payment(self):
         outcome, retrieve = self.settle(paid(self.order))
         self.assertEqual(outcome, PaymentOutcome.CONFIRMED)
-        retrieve.assert_called_once_with("tok-1", conversation_id=self.order.order_number)
+        retrieve.assert_called_once_with(
+            "tok-1", conversation_id=self.order.order_number, timeout=iyzico.TIMEOUT)
         self.assertEqual(self.order.status, Order.Status.CONFIRMED)
         self.assertEqual(self.order.iyzico_payment_id, "39334511")
         self.assertIsNotNone(self.order.paid_at)
