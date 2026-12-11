@@ -1,5 +1,6 @@
 import logging
 from dataclasses import dataclass
+from datetime import timedelta
 from decimal import Decimal
 
 from django.conf import settings
@@ -212,3 +213,29 @@ def settle_card_payment(order):
         return PaymentOutcome.CANCELLED if cancel_order(order) else PaymentOutcome.UNCHANGED
     result = iyzico.retrieve(order.iyzico_token, conversation_id=order.order_number)
     return apply_payment_result(order, result)
+
+
+# iyzico token'ı 30 dakikada dolar; bundan sonra gelen FAILURE kesindir (spike #28).
+ABANDONED_CARD_PAYMENT_AFTER = timedelta(minutes=35)
+
+
+def release_abandoned_card_orders():
+    """Yarım kalmış kart ödemelerini iyzico'dan sorgulayıp sonuçlandırır (cron'suz).
+
+    35 dakikadan eski PENDING+KART siparişler settle_card_payment ile onaylanır ya da
+    iptal edilip stokları iade edilir. Ödeme kimliği olanlar (fraud incelemesinde,
+    admin bakar) atlanır. iyzico'ya ulaşılamazsa sipariş değişmez, hata yükselmez.
+    """
+    cutoff = timezone.now() - ABANDONED_CARD_PAYMENT_AFTER
+    stale = Order.objects.filter(
+        status=Order.Status.PENDING,
+        payment_method=Order.PaymentMethod.KART,
+        created_at__lt=cutoff,
+        iyzico_payment_id="",
+    )
+    for order in stale:
+        try:
+            settle_card_payment(order)
+        except iyzico.IyzicoError as exc:
+            # Sipariş olduğu gibi kalır; bir sonraki tetikleyicide yeniden denenir.
+            logger.warning("iyzico retrieve başarısız (%s): %s", order.order_number, exc)
