@@ -24,6 +24,7 @@ from .services import (
     cancel_order,
     cod_fee_for,
     create_order_from_cart,
+    release_abandoned_card_orders,
     settle_card_payment,
 )
 
@@ -114,6 +115,8 @@ def checkout(request):
     if request.method == "POST":
         form = CheckoutForm(request.POST, user=request.user)
         if form.is_valid():
+            # Yarım kalmış kart ödemelerinin rezerve ettiği stok önce serbest kalsın.
+            release_abandoned_card_orders()
             try:
                 order = create_order_from_cart(
                     user=request.user,
@@ -166,6 +169,7 @@ def order_confirmation(request, order_number):
 
 @login_required
 def order_list(request):
+    release_abandoned_card_orders()
     orders = Order.objects.filter(user=request.user).prefetch_related("items")
     return render(request, "orders/order_list.html", {"orders": orders})
 

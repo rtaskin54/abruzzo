@@ -2,9 +2,11 @@
 from datetime import timedelta
 from unittest import mock
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
+from django.urls import reverse
 from django.utils import timezone
 
+from catalog.models import ProductVariant
 from orders import iyzico
 from orders.models import Order
 from orders.services import release_abandoned_card_orders
@@ -66,3 +68,45 @@ class ReleaseAbandonedCardOrdersTests(CardOrderMixin, TestCase):
         self.release(mock.Mock(side_effect=iyzico.IyzicoError("timeout")))
         self.assertEqual(self.order.status, Order.Status.PENDING)
         self.assertEqual(self.stock(), 3)
+
+
+@override_settings(BASIC_AUTH_PASSWORD="")
+class CleanupTriggerTests(CardOrderMixin, TestCase):
+    """Sipariş listesi ve sipariş oluşturma temizliği tetikler."""
+
+    def setUp(self):
+        super().setUp()
+        Order.objects.filter(pk=self.order.pk).update(
+            created_at=timezone.now() - timedelta(minutes=36))
+        self.client.force_login(self.user)
+
+    def test_order_list_cancels_abandoned_card_order(self):
+        with mock.patch("orders.iyzico.retrieve", return_value=declined()):
+            resp = self.client.get(reverse("orders:order_list"))
+        self.assertContains(resp, "İptal")
+        self.order.refresh_from_db()
+        self.assertEqual(self.order.status, Order.Status.CANCELLED)
+        self.assertEqual(self.stock(), 5)
+
+    def test_order_list_renders_when_iyzico_unreachable(self):
+        with mock.patch("orders.iyzico.retrieve", side_effect=iyzico.IyzicoError("timeout")):
+            resp = self.client.get(reverse("orders:order_list"))
+        self.assertEqual(resp.status_code, 200)
+        self.order.refresh_from_db()
+        self.assertEqual(self.order.status, Order.Status.PENDING)
+
+    def test_new_order_can_use_stock_released_by_abandoned_order(self):
+        # Sepette 3 adet; bu arada stok 1'e iner. Yarım siparişin rezerve ettiği 2 adet
+        # önce serbest kalmazsa yeni sipariş stok yetersizliğinden düşer.
+        address = self.user.addresses.get()
+        self.client.post(reverse("cart:add"), {"variant_id": self.variant.id, "quantity": 3})
+        ProductVariant.objects.filter(pk=self.variant.pk).update(stock=1)
+        with mock.patch("orders.iyzico.retrieve", return_value=declined()):
+            self.client.post(reverse("orders:checkout"), {
+                "address": address.pk, "payment_method": Order.PaymentMethod.HAVALE, "note": "",
+            })
+        self.order.refresh_from_db()
+        self.assertEqual(self.order.status, Order.Status.CANCELLED)
+        new_order = Order.objects.exclude(pk=self.order.pk).get()
+        self.assertEqual(new_order.items.get().quantity, 3)
+        self.assertEqual(self.stock(), 0)
