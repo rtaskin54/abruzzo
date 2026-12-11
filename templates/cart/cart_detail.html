@@ -1,8 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Sepet{% endblock %}
 {% block content %}
-{# İskelet: adet değiştirme ve kargo özeti #37'de gelir. #}
-<div class="page">
+<div class="page pb-12">
   {% include "partials/_page_title.html" with title="Sepet" %}
   <div id="cart-contents">{% include "cart/_cart_contents.html" %}</div>
 </div>
