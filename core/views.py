@@ -1,53 +1,26 @@
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
-from django.db.models import Count
 from django.http import HttpResponse
 from django.shortcuts import render
 from django.views.decorators.http import require_POST
 
-from catalog.models import Category, Product
+from catalog.models import Product
 
 from .models import ContactMessage, Subscriber
 
 
+# "Yeni" şeridi: en son eklenen aktif Ürün'ler. created_at değerlerinin hepsi
+# aynı gün olduğundan sıra -id ile yapılır (spec #27).
+HOME_NEW_COUNT = 24
+
+
 def home(request):
-    featured = list(
-        Product.objects.filter(is_active=True, is_featured=True)
-        .prefetch_related("images", "variants")[:8]
-    )
-    newest = (
+    new_products = (
         Product.objects.filter(is_active=True)
-        .prefetch_related("images", "variants")
-        .order_by("-created_at")[:8]
+        .prefetch_related("images")
+        .order_by("-id")[:HOME_NEW_COUNT]
     )
-    top_categories = Category.objects.filter(is_active=True, parent__isnull=True)[:6]
-    categories = []
-    for category in top_categories:
-        # parent categories (Üst/Alt Giyim) hold no direct products — pull the
-        # cover from the category itself plus its sub-categories
-        family_ids = [category.id] + list(category.children.values_list("id", flat=True))
-        sample = (
-            Product.objects.filter(is_active=True, category_id__in=family_ids)
-            .annotate(n_images=Count("images"))
-            .filter(n_images__gt=0)
-            .prefetch_related("images")
-            .order_by("-n_images")
-            .first()
-        )
-        categories.append(
-            {"category": category, "cover": sample.primary_image if sample else None}
-        )
-    hero_image = next((p.primary_image for p in featured if p.primary_image), None)
-    return render(
-        request,
-        "core/home.html",
-        {
-            "featured_products": featured,
-            "newest_products": newest,
-            "categories": categories,
-            "hero_image": hero_image,
-        },
-    )
+    return render(request, "core/home.html", {"new_products": new_products})
 
 
 def about(request):

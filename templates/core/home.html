@@ -1,10 +1,37 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Abruzzo · Kadın Giyim{% endblock %}
 {% block title_suffix %}{% endblock %}
+{% block head %}
+  <link rel="preload" as="image" href="{% static 'img/kapak.webp' %}" fetchpriority="high">
+{% endblock %}
 {% block content %}
-{# İskelet: kapak ve "Yeni" şeridi #34'te gelir. #}
-<section class="page py-16 text-center">
-  <h1 class="text-hero">Her güne sade parçalar</h1>
-  <a href="{% url 'catalog:product_list' %}" class="btn mt-8">Tüm ürünler</a>
+{% comment %}
+  Ana sayfa (#34). Kategori şeridi başlıkta (base). Sırasıyla: kapak, "Yeni" şeridi.
+  Kapak (#23): elle kırpılmış sabit 4:5 dosya, static/img/kapak.webp (1200×1500).
+  Mobilde görselin üstünde metin + beyaz buton; masaüstünde iki sütun, görsel sağda.
+  İndirim ve newsletter öğesi yok (#27).
+{% endcomment %}
+<section class="relative lg:page lg:grid lg:grid-cols-2 lg:items-center lg:gap-12 lg:py-12">
+  <div class="relative aspect-[4/5] overflow-hidden bg-surface lg:order-2">
+    <img src="{% static 'img/kapak.webp' %}" alt="Abruzzo kadın giyim" width="1200" height="1500"
+         fetchpriority="high" class="size-full object-cover">
+    <div class="absolute inset-0 bg-gradient-to-t from-ink/60 via-ink/0 to-ink/0 lg:hidden" aria-hidden="true"></div>
+  </div>
+  <div class="absolute inset-x-0 bottom-0 px-4 pb-8 text-white lg:static lg:order-1 lg:px-0 lg:pb-0 lg:text-ink">
+    <p class="label text-white/80 lg:text-ink-2">Yeni sezon</p>
+    <h1 class="mt-2 text-hero">Her güne sade parçalar</h1>
+    <p class="mt-3 max-w-sm text-white/85 lg:text-ink-2">Sweatshirt'ten trikoya, rahat ve özenli kadın giyimi.</p>
+    <a href="{% url 'catalog:product_list' %}"
+       class="mt-6 inline-flex min-h-12 items-center justify-center bg-white px-6 text-ink label hover:bg-bg lg:bg-ink lg:text-bg lg:hover:bg-black">Alışverişe başla</a>
+  </div>
+</section>
+
+<section class="page pt-12 pb-14 lg:pt-14" aria-labelledby="yeni-baslik">
+  <div class="mb-6 flex items-baseline justify-between">
+    <h2 id="yeni-baslik" class="text-h2">Yeni</h2>
+    <p class="label text-muted">En son eklenenler</p>
+  </div>
+  {% include "catalog/_product_grid.html" with products=new_products %}
 </section>
 {% endblock %}
