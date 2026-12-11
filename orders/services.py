@@ -12,6 +12,7 @@ from core import pricing
 
 from . import iyzico
 from .models import Order, OrderItem
+from .payment_methods import policy_for
 
 logger = logging.getLogger(__name__)
 
@@ -29,13 +30,6 @@ class OutOfStockError(Exception):
     def __init__(self, lines):
         self.lines = lines
         super().__init__("Yetersiz stok")
-
-
-def cod_fee_for(payment_method):
-    """Kapıda ödemede yapılandırılabilir hizmet farkı; diğer yöntemlerde 0."""
-    if payment_method == Order.PaymentMethod.KAPIDA:
-        return pricing.cod_fee()
-    return Decimal("0.00")
 
 
 @transaction.atomic
@@ -74,13 +68,10 @@ def create_order_from_cart(*, user, cart, address, payment_method, note=""):
         raise OutOfStockError(unavailable)
 
     shipping = pricing.shipping_for(subtotal)
-    cod_fee = cod_fee_for(payment_method)
-    # Havale ve Kart ödeme gelene kadar bekler; Kart'ta stok böylece rezerve edilir.
-    status = (
-        Order.Status.PENDING
-        if payment_method in (Order.PaymentMethod.HAVALE, Order.PaymentMethod.KART)
-        else Order.Status.CONFIRMED
-    )
+    policy = policy_for(payment_method)
+    cod_fee = policy.extra_fee
+    # Havale ve Kart ödeme gelene kadar PENDING bekler; Kart'ta stok böylece rezerve edilir.
+    status = policy.initial_status
 
     order = Order.objects.create(
         user=user,

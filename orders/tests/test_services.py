@@ -12,7 +12,6 @@ from orders.models import Order
 from orders.services import (
     OutOfStockError,
     cancel_order,
-    cod_fee_for,
     create_order_from_cart,
 )
 
@@ -85,7 +84,6 @@ class ServiceTests(TestCase):
             user=self.user, cart=cart, address=self.address,
             payment_method=Order.PaymentMethod.KAPIDA,
         )
-        self.assertEqual(cod_fee_for(Order.PaymentMethod.KAPIDA), Decimal("29.90"))
         self.assertEqual(order.cod_fee, Decimal("29.90"))
         self.assertEqual(
             order.total, order.subtotal + order.shipping_cost + Decimal("29.90")

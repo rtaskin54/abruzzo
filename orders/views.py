@@ -17,12 +17,12 @@ from cart.cart import Cart
 from .emails import send_order_confirmation_email
 from .forms import CheckoutForm
 from .models import Order
+from .payment_methods import policy_for
 from . import iyzico
 from .services import (
     OutOfStockError,
     PaymentOutcome,
     cancel_order,
-    cod_fee_for,
     create_order_from_cart,
     release_abandoned_card_orders,
     settle_card_payment,
@@ -43,19 +43,18 @@ class PaymentOption:
     label: str
     fee: Decimal
     total: Decimal
-
-    @property
-    def note_template(self):
-        # Her yöntemin kısa açıklaması ayrı bir parçadadır: yeni yöntem = yeni parça.
-        return f"orders/_payment_note_{self.value}.html"
+    note_template: str  # yöntemin kısa açıklaması (payment_methods.PaymentPolicy)
 
 
 def payment_options(form, summary):
     """Formdaki her ödeme yöntemi için ek ücreti ve genel toplamı hesaplar."""
-    return [
-        PaymentOption(value, label, cod_fee_for(value), summary.total + cod_fee_for(value))
-        for value, label in form.fields["payment_method"].choices
-    ]
+    options = []
+    for value, label in form.fields["payment_method"].choices:
+        policy = policy_for(value)
+        fee = policy.extra_fee
+        options.append(
+            PaymentOption(value, label, fee, summary.total + fee, policy.note_template))
+    return options
 
 
 def _after_order_created(request, order):
@@ -65,7 +64,7 @@ def _after_order_created(request, order):
     sayfa yönlendirme (e-posta ödeme onaylanınca callback'te gider). Sepet burada
     DEĞİL, sonuç sayfasında boşaltılır.
     """
-    if order.payment_method == Order.PaymentMethod.KART:
+    if policy_for(order.payment_method).pays_online:
         return _start_card_payment(request, order)
     request.session[CHECKOUT_ORDER_SESSION_KEY] = order.order_number
     send_order_confirmation_email(order)
@@ -165,7 +164,7 @@ def _settle_checkout_cart(request, order):
     """
     if request.session.get(CHECKOUT_ORDER_SESSION_KEY) != order.order_number:
         return
-    if order.payment_method == Order.PaymentMethod.KART and order.status == Order.Status.PENDING:
+    if policy_for(order.payment_method).pays_online and order.status == Order.Status.PENDING:
         return
     del request.session[CHECKOUT_ORDER_SESSION_KEY]
     if order.status != Order.Status.CANCELLED:
