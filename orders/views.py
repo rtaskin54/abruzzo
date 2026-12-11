@@ -1,11 +1,15 @@
+import logging
 from dataclasses import dataclass
 from decimal import Decimal
 
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
 
 from accounts.models import Address
 from cart.cart import Cart
@@ -13,7 +17,17 @@ from cart.cart import Cart
 from .emails import send_order_confirmation_email
 from .forms import CheckoutForm
 from .models import Order
-from .services import OutOfStockError, cod_fee_for, create_order_from_cart
+from . import iyzico
+from .services import (
+    OutOfStockError,
+    PaymentOutcome,
+    cancel_order,
+    cod_fee_for,
+    create_order_from_cart,
+    settle_card_payment,
+)
+
+logger = logging.getLogger(__name__)
 
 # Sonuç sayfası sepeti yalnızca bu oturumda az önce verilen sipariş için boşaltır.
 # Sipariş oluşunca _after_order_created bu anahtara sipariş numarasını yazar.
@@ -46,13 +60,43 @@ def payment_options(form, summary):
 def _after_order_created(request, order):
     """Sipariş oluştuktan sonra Alıcı'yı nereye götüreceğimizi seçer.
 
-    Havale/Kapıda: e-posta + sonuç sayfası. Yeni bir yöntem (Kart → iyzico)
-    burada kendi yönlendirmesini döndürür. Sepet burada DEĞİL, sonuç sayfasında
-    boşaltılır.
+    Havale/Kapıda: e-posta + sonuç sayfası. Kart: iyzico ödeme sayfasına tam
+    sayfa yönlendirme (e-posta ödeme onaylanınca callback'te gider). Sepet burada
+    DEĞİL, sonuç sayfasında boşaltılır.
     """
+    if order.payment_method == Order.PaymentMethod.KART:
+        return _start_card_payment(request, order)
     request.session[CHECKOUT_ORDER_SESSION_KEY] = order.order_number
     send_order_confirmation_email(order)
     return redirect("orders:confirmation", order_number=order.order_number)
+
+
+def _client_ip(request):
+    forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
+    return forwarded.split(",")[0].strip() or request.META.get("REMOTE_ADDR", "")
+
+
+def _start_card_payment(request, order):
+    """iyzico Checkout Form'u başlatır; başlatılamazsa siparişi iptal edip stoğu iade eder."""
+    try:
+        session = iyzico.initialize(
+            order,
+            callback_url=request.build_absolute_uri(settings.IYZICO_CALLBACK_PATH),
+            buyer_ip=_client_ip(request),
+        )
+    except iyzico.IyzicoError as exc:
+        logger.warning("iyzico initialize başarısız (%s): %s %s", order.order_number, exc.code, exc)
+        cancel_order(order)
+        messages.error(
+            request,
+            "Kart ödemesi şu anda başlatılamadı. Lütfen tekrar deneyin ya da başka "
+            "bir ödeme yöntemi seçin.",
+        )
+        return redirect("orders:checkout")
+    order.iyzico_token = session.token
+    order.save(update_fields=["iyzico_token", "updated_at"])
+    request.session[CHECKOUT_ORDER_SESSION_KEY] = order.order_number
+    return redirect(session.payment_page_url)
 
 
 @login_required
@@ -134,3 +178,34 @@ def order_detail(request, order_number):
     )
     return render(request, "orders/order_detail.html",
                   {"order": order, "bank_info": settings.BANK_TRANSFER_INFO})
+
+
+@csrf_exempt
+@require_POST
+def iyzico_callback(request):
+    """iyzico ödeme sayfasından dönen Alıcı'nın tarayıcısı buraya POST eder.
+
+    Çapraz-site POST'tur: CSRF token'ı ve oturum çerezi yoktur, bu yüzden sipariş
+    token ile bulunur. Sonuç her zaman retrieve ile sunucudan sorgulanır (POST
+    gövdesine güvenilmez). Her durumda 303 ile GET sonuç sayfasına dönülür; sepet
+    orada (oturumla) temizlenir.
+    """
+    token = request.POST.get("token", "")
+    order = Order.objects.filter(iyzico_token=token).first() if token else None
+    if order is None:
+        return _see_other(reverse("cart:detail"))
+    try:
+        outcome = settle_card_payment(order)
+    except iyzico.IyzicoError as exc:
+        # Sipariş PENDING kalır; tembel temizlik daha sonra yeniden sorgular.
+        logger.warning("iyzico retrieve başarısız (%s): %s", order.order_number, exc)
+        outcome = PaymentOutcome.UNCHANGED
+    if outcome == PaymentOutcome.CONFIRMED:
+        send_order_confirmation_email(order)
+    return _see_other(reverse("orders:confirmation", args=[order.order_number]))
+
+
+def _see_other(url):
+    response = HttpResponseRedirect(url)
+    response.status_code = 303
+    return response

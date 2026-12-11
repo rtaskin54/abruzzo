@@ -12,12 +12,14 @@ class OrderItemInline(admin.TabularInline):
 
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
-    list_display = ("order_number", "user", "status", "payment_method", "total", "created_at")
+    list_display = (
+        "order_number", "user", "status", "payment_method", "total", "paid_at", "created_at",
+    )
     list_filter = ("status", "payment_method", "created_at")
     search_fields = ("order_number", "full_name", "email", "phone")
     readonly_fields = (
         "order_number", "subtotal", "shipping_cost", "cod_fee", "total",
-        "created_at", "updated_at",
+        "iyzico_token", "iyzico_payment_id", "paid_at", "created_at", "updated_at",
     )
     inlines = [OrderItemInline]
     date_hierarchy = "created_at"

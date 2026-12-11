@@ -68,6 +68,15 @@ BASIC_AUTH_PASSWORD = env("BASIC_AUTH_PASSWORD", default="")
 # path match). The callback view (#38) should be routed at this same path.
 IYZICO_CALLBACK_PATH = "/odeme/iyzico/callback/"
 
+# --- iyzico Checkout Form (orders.iyzico, #38) ---
+IYZICO_API_KEY = env("IYZICO_API_KEY", default="")
+IYZICO_SECRET_KEY = env("IYZICO_SECRET_KEY", default="")
+# Boş bırakılan env (Render sync: false) da sandbox demektir.
+IYZICO_BASE_URL = env("IYZICO_BASE_URL", default="") or "https://sandbox-api.iyzipay.com"
+# Yalnız marketplace hesaplarda (ör. herkese açık örnek sandbox anahtarları) gerekir:
+# tanımlıysa her sepet kalemine subMerchantKey eklenir.
+IYZICO_SUBMERCHANT_KEY = env("IYZICO_SUBMERCHANT_KEY", default="")
+
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",

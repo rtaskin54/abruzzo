@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{% if order.status == "cancelled" %}Sipariş iptal edildi{% else %}Siparişiniz alındı{% endif %}{% endblock %}
+{% block title %}{% if order.status == "cancelled" %}Sipariş iptal edildi{% elif order.payment_method == "kart" and order.status == "pending" %}Ödemeniz kontrol ediliyor{% else %}Siparişiniz alındı{% endif %}{% endblock %}
 {% block content %}
 {# Ödeme sonucu sayfası (#37). Bağlam: order, bank_info. İptal edilmiş siparişte sepet korunur. #}
 <div class="page max-w-2xl pb-12">
@@ -7,6 +7,9 @@
     {% include "partials/_page_title.html" with title="Sipariş iptal edildi" eyebrow="Ödeme tamamlanmadı" %}
     <p class="mb-6 text-ink-2">Siparişiniz tamamlanamadı. Sepetiniz korunuyor, yeniden deneyebilirsiniz.</p>
     <a href="{% url 'cart:detail' %}" class="btn mb-8">Sepete dön</a>
+  {% elif order.payment_method == "kart" and order.status == "pending" %}
+    {% include "partials/_page_title.html" with title="Ödemeniz kontrol ediliyor" eyebrow="Teşekkürler" %}
+    <p class="mb-6 text-ink-2">Siparişiniz alındı. Kart ödemeniz onaylanınca siparişiniz hazırlanır; durumunu Siparişlerim'den izleyebilirsiniz.</p>
   {% else %}
     {% include "partials/_page_title.html" with title="Siparişiniz alındı" eyebrow="Teşekkürler" %}
     <p class="mb-6 text-ink-2">Sipariş özetini <strong class="font-medium">{{ order.email }}</strong> adresine gönderdik.</p>
