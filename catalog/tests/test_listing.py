@@ -187,3 +187,50 @@ class NewPageTests(TestCase):
         resp = self.client.get(reverse("core:home"))
 
         self.assertContains(resp, f'href="{reverse("catalog:new")}"')
+
+
+class SearchTests(TestCase):
+    def setUp(self):
+        self.sweat = Category.objects.create(name="Sweatshirt", order=1)
+        self.tayt = Category.objects.create(name="Tayt", order=2)
+
+    def search(self, q, **extra):
+        return self.client.get(reverse("catalog:search") + "?" + urlencode({"q": q}), **extra)
+
+    def test_finds_active_products_by_name(self):
+        make_product("Gri Kapüşonlu Sweatshirt", self.sweat)
+        make_product("Siyah Kapüşonlu Kazak", self.sweat)
+        make_product("Gizli Kapüşonlu", self.sweat, is_active=False)
+        make_product("Siyah Tayt", self.tayt, description="kapüşonlu değil")
+
+        resp = self.search("kapüşonlu")
+
+        self.assertEqual(sorted(shown_titles(resp)),
+                         ["Gri Kapüşonlu Sweatshirt", "Siyah Kapüşonlu Kazak"])
+
+    def test_no_results_shows_empty_message(self):
+        make_product("Gri Sweatshirt", self.sweat)
+
+        resp = self.search("pijama")
+
+        self.assertEqual(shown_titles(resp), [])
+        self.assertContains(resp, "sonuç bulunamadı")
+
+    def test_is_the_plain_list_without_filter_and_sort(self):
+        make_product("Gri Sweatshirt", self.sweat)
+
+        resp = self.search("gri")
+
+        self.assertNotContains(resp, 'name="min_fiyat"')
+        self.assertNotContains(resp, 'name="sirala"')
+
+    def test_load_more_continues_search(self):
+        for i in range(26):
+            make_product(f"Gri Ürün {i:02d}", self.sweat)
+        make_product("Siyah Ürün", self.sweat)
+        first = self.search("gri")
+
+        more = self.client.get(reverse("catalog:search") + load_more_url(first),
+                               HTTP_HX_REQUEST="true")
+
+        self.assertEqual(shown_titles(more), ["Gri Ürün 01", "Gri Ürün 00"])

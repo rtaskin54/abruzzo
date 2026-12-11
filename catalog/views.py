@@ -2,7 +2,7 @@ import json
 
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db.models import F, Q
+from django.db.models import F
 from django.db.models.functions import Abs
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
@@ -144,21 +144,19 @@ def product_detail(request, slug):
 
 
 def search(request):
+    """Simplest form of the listing: match by name, newest first, "load more"."""
     query = (request.GET.get("q") or "").strip()
     products = _base_qs()
-    if query:
-        products = products.filter(
-            Q(title__icontains=query)
-            | Q(description__icontains=query)
-            | Q(category__name__icontains=query)
-        )
-    else:
-        products = products.none()
+    products = products.filter(title__icontains=query) if query else products.none()
     product_filter, page_obj, sort = _filter_sort_paginate(request, products)
     return _render_listing(
         request, page_obj, product_filter, sort,
         heading=f'"{query}" için sonuçlar' if query else "Arama",
         query=query, current_category=None, is_search=True,
+        empty_message=(
+            f'"{query}" için sonuç bulunamadı. Başka bir kelime deneyin.'
+            if query else "Aramak istediğiniz ürünün adını yazın."
+        ),
     )
 
 
