@@ -30,10 +30,15 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Apply migrations & seed demo catalog
+      - name: Seed a clean E2E database (demo catalog)
+        # Same DB the Playwright webServer uses (it repeats these steps idempotently,
+        # so local runs seed themselves too). The core-flow spec registers its own
+        # buyer and address, so only the catalog is needed.
+        env:
+          DATABASE_URL: sqlite:///e2e.sqlite3
         run: |
           python manage.py migrate --noinput
-          python manage.py seed_demo
+          python manage.py seed_if_empty
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -55,13 +60,13 @@ jobs:
           }
 
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps
+        # Both projects (desktop, mobile) run on Chromium.
+        run: npx playwright install --with-deps chromium
 
       - name: Run Playwright tests
         # CI=true (set by GitHub) → config uses retries:2 and starts its own
-        # Django server (reuseExistingServer:false) against the seeded db.sqlite3.
-        # --pass-with-no-tests: old specs were removed in #32; the new flow spec comes in #42.
-        run: npx playwright test --pass-with-no-tests
+        # Django server (reuseExistingServer:false) against the seeded e2e.sqlite3.
+        run: npx playwright test
 
       - name: Upload Playwright report
         if: ${{ !cancelled() }}
