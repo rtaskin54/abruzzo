@@ -15,7 +15,7 @@ services:
     # warm_thumbnails arka planda (varyantlar R2'de hazır → üretim yok, yalnız DB cache'i doldurur);
     # gunicorn --timeout 120: ısıtma penceresinde ağır PDP istekleri 30sn'lik default'ta worker-kill olmasın.
     startCommand: |
-      python manage.py migrate --noinput && python manage.py seed_if_empty && python manage.py ensure_superuser && { python manage.py warm_thumbnails > /tmp/warm.log 2>&1 & gunicorn config.wsgi:application --workers 1 --threads 4 --timeout 120 ; }
+      python manage.py migrate --noinput && python manage.py seed_if_empty && python manage.py ensure_superuser && python manage.py ensure_demo_shopper && { python manage.py warm_thumbnails > /tmp/warm.log 2>&1 & gunicorn config.wsgi:application --workers 1 --threads 4 --timeout 120 ; }
     healthCheckPath: /
     envVars:
       - key: PYTHON_VERSION
@@ -49,6 +49,11 @@ services:
       - key: DJANGO_SUPERUSER_EMAIL
         sync: false
       - key: DJANGO_SUPERUSER_PASSWORD
+        sync: false
+      # Test Alıcı hesabı + adresi (ensure_demo_shopper, startCommand'da; boşsa atlanır). Bkz. docs/demo-turu.md
+      - key: DEMO_SHOPPER_EMAIL
+        sync: false
+      - key: DEMO_SHOPPER_PASSWORD
         sync: false
       # Demo erişim kapısı (core.middleware.BasicAuthMiddleware); boşsa kapalı.
       - key: BASIC_AUTH_PASSWORD
