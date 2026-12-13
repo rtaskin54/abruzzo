@@ -4,8 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "css:build": "tailwindcss -i static/src/app.css -o static/css/app.css --minify",
-    "css:watch": "tailwindcss -i static/src/app.css -o static/css/app.css --watch",
+    "css:build": "tailwindcss -i assets/app.css -o static/css/app.css --minify",
+    "css:watch": "tailwindcss -i assets/app.css -o static/css/app.css --watch",
     "test": "playwright test",
     "test:ui": "playwright test --ui",
     "test:report": "playwright show-report"

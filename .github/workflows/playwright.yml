@@ -30,6 +30,14 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      - name: collectstatic as in production (DEBUG=False)
+        # Render's build runs this with WhiteNoise's CompressedManifestStaticFilesStorage,
+        # which parses every CSS file under static/. DEBUG=True never exercises it.
+        env:
+          DEBUG: "False"
+          ALLOWED_HOSTS: localhost
+        run: python manage.py collectstatic --noinput
+
       - name: Seed a clean E2E database (demo catalog)
         # Same DB the Playwright webServer uses (it repeats these steps idempotently,
         # so local runs seed themselves too). The core-flow spec registers its own
@@ -51,7 +59,7 @@ jobs:
 
       - name: Check compiled CSS is up to date
         # static/css/app.css is built locally and committed (Render has no Node).
-        # Fails when templates or static/src/app.css changed without a rebuild.
+        # Fails when templates or assets/app.css changed without a rebuild.
         run: |
           npm run css:build
           git diff --exit-code static/css/ || {

@@ -21,7 +21,7 @@ There is also no `db.sqlite3` in a fresh checkout: `migrate` then `seed_if_empty
 - **Django unit tests (all):** `venv/Scripts/python.exe manage.py test`
 - **Single test module/class/method:** `venv/Scripts/python.exe manage.py test orders.tests.test_services` (or `...test_services.CreateOrderTests.test_decrements_stock`)
 - **E2E (Playwright):** `npm test` — one core-flow spec (`tests/core-flow.spec.ts`: home → category → PDP → add to cart → login/register → Havale checkout → confirmation) on `desktop` and `mobile` (Chromium) projects, `workers: 1`. No visual snapshots.
-- **CSS (Tailwind v4 CLI):** `npm run css:build` (one-off) or `npm run css:watch` next to `runserver`. Source `static/src/app.css` → output `static/css/app.css`, which is **committed**; rebuild and commit it after any template/class change, or CI's stale-CSS check fails.
+- **CSS (Tailwind v4 CLI):** `npm run css:build` (one-off) or `npm run css:watch` next to `runserver`. Source `assets/app.css` → output `static/css/app.css`, which is **committed**; rebuild and commit it after any template/class change, or CI's stale-CSS check fails.
 
 ### E2E gotchas (hard-won)
 - Playwright's `webServer` runs `migrate && seed_if_empty && runserver 127.0.0.1:8001 --noreload` with `DEBUG=True`, `BASIC_AUTH_PASSWORD=''` and its own DB `DATABASE_URL=sqlite:///e2e.sqlite3` (gitignored; delete it for a clean DB). `reuseExistingServer` is true locally. **Kill any stale server on :8001 before running E2E** (`netstat.exe -ano | grep :8001` → `taskkill //PID <pid> //F`), otherwise Playwright reuses an old process running stale code.
@@ -92,7 +92,7 @@ Declarative `render.yaml` (committed; service `abruzzo-demo`, `region: frankfurt
 
 ## Frontend conventions
 
-Server-rendered templates in `templates/` (base + pages + partials). Tailwind v4 CLI: design tokens live in `@theme` in `static/src/app.css` (cream `bg`, `surface`, `ink`, `accent` #E82267 for accents only). Fonts: Instrument Serif (headings) + Inter (UI) from Google Fonts. HTMX 2 and Alpine 3 are vendored in `static/vendor/` (no CDN scripts). Site-wide Alpine stores (`fav`, `ui`) are in `static/js/app.js`; the favourite heart is the `partials/_fav_heart.html` include, never re-implemented per page.
+Server-rendered templates in `templates/` (base + pages + partials). Tailwind v4 CLI: design tokens live in `@theme` in `assets/app.css` (cream `bg`, `surface`, `ink`, `accent` #E82267 for accents only). Fonts: Instrument Serif (headings) + Inter (UI) from Google Fonts. HTMX 2 and Alpine 3 are vendored in `static/vendor/` (no CDN scripts). Site-wide Alpine stores (`fav`, `ui`) are in `static/js/app.js`; the favourite heart is the `partials/_fav_heart.html` include, never re-implemented per page.
 
 **Template cache gotcha:** the dev server caches templates even with `DEBUG=True`. After editing an **already-served** template, **restart `runserver`** (and bust the browser with `?v=N`) or you'll see stale markup.
 

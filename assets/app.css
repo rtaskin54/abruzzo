@@ -1,13 +1,14 @@
 /*
  * Abruzzo — Tailwind v4 kaynağı.
  * Derleme: `npm run css:build` → static/css/app.css (repoya işlenir).
+ * static/ dışında durur: collectstatic (Manifest) `@import "tailwindcss"`u dosya sanıp düşer.
  * Geliştirme: `npm run css:watch` (runserver ile yan yana).
  * Belirteçler: #18 (görsel dil). Pembe yalnızca vurgu içindir.
  */
 @import "tailwindcss" source(none);
 
-@source "../../templates";
-@source "../js";
+@source "../templates";
+@source "../static/js";
 
 @theme {
   --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
