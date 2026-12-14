@@ -138,6 +138,20 @@ EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
 EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="Abruzzo <noreply@abruzzo.local>")
 
+# --- Logging ---
+# Django'nun varsayılanı DEBUG=False iken hataları yalnız ADMINS'e e-postayla yollar
+# (ADMINS yok → hiçbir yere). Burada her şey stderr'e gider; Render bunu loglarında
+# gösterir. django.request yalnız ERROR: 5xx traceback'leri görünür, Basic Auth'un
+# 401'leri ve 404'ler log'u doldurmaz.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {"plain": {"format": "{levelname} {name}: {message}", "style": "{"}},
+    "handlers": {"stderr": {"class": "logging.StreamHandler", "formatter": "plain"}},
+    "root": {"handlers": ["stderr"], "level": "WARNING"},
+    "loggers": {"django.request": {"level": "ERROR"}},
+}
+
 # --- Orders / shipping ---
 SHIPPING_FLAT_FEE = env.float("SHIPPING_FLAT_FEE", default=49.90)
 FREE_SHIPPING_THRESHOLD = env.float("FREE_SHIPPING_THRESHOLD", default=750.00)

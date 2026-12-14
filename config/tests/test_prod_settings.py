@@ -57,6 +57,31 @@ class EmailTests(SimpleTestCase):
         self.assertIn("To: alici@example.com", result.stdout)
 
 
+class LoggingTests(SimpleTestCase):
+    """Prod'da 500'lerin traceback'i stderr'e (Render logları) düşmeli."""
+
+    # Django, yakalanmayan view hatasını django.request'e ERROR + exc_info ile yazar.
+    REQUEST_ERROR = (
+        "import logging\n"
+        "try:\n"
+        "    1 / 0\n"
+        "except ZeroDivisionError:\n"
+        "    logging.getLogger('django.request').error(\n"
+        "        'Internal Server Error: /sepet/odeme/', exc_info=True)\n"
+    )
+
+    def test_prod_writes_request_errors_with_traceback_to_stderr(self):
+        result = run_manage("shell", "-c", self.REQUEST_ERROR, **PROD_ENV)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Internal Server Error: /sepet/odeme/", result.stderr)
+        self.assertIn("ZeroDivisionError", result.stderr)
+
+    def test_prod_writes_app_warnings_to_stderr(self):
+        code = "import logging; logging.getLogger('orders.views').warning('iyzico initialize başarısız')"
+        result = run_manage("shell", "-c", code, **PROD_ENV)
+        self.assertIn("iyzico initialize başarısız", result.stderr)
+
+
 class DeployCheckTests(SimpleTestCase):
     def test_check_deploy_passes_without_warnings_in_prod_like_env(self):
         result = run_manage("check", "--deploy", "--fail-level", "WARNING", **PROD_ENV)
