@@ -1169,7 +1169,7 @@
   "model": "catalog.product",
   "pk": 45,
   "fields": {
-    "title": "Unisex Renkli Bisiklet Yaka Sweatshirt",
+    "title": "Unisex Bisiklet Yaka Sweatshirt - Turuncu",
     "slug": "unisex-renkli-bisiklet-yaka-sweatshirt",
     "description": "Örme polyester karışımlı kumaş yapısı; oversize kalıp, düz desen, uzun kol detaylarıyla öne çıkar. Abruzzo koleksiyonunun modern ve zamansız çizgisini yansıtır.",
     "category": 9,
@@ -5495,7 +5495,7 @@
   "model": "catalog.product",
   "pk": 251,
   "fields": {
-    "title": "Unisex Renkli Bisiklet Yaka Sweatshirt",
+    "title": "Unisex Bisiklet Yaka Sweatshirt - Bebek Mavisi",
     "slug": "unisex-renkli-bisiklet-yaka-sweatshirt-2",
     "description": "Örme polyester karışımlı kumaş yapısı; oversize kalıp, düz desen, uzun kol detaylarıyla öne çıkar. Abruzzo koleksiyonunun modern ve zamansız çizgisini yansıtır.",
     "category": 9,
@@ -5684,7 +5684,7 @@
   "model": "catalog.product",
   "pk": 260,
   "fields": {
-    "title": "Unisex Basic Sweatshirt - Mavi",
+    "title": "Unisex Basic Bisiklet Yaka Sweatshirt - Mavi",
     "slug": "unisex-basic-sweatshirt-mavi",
     "description": "Örme polyester karışımlı kumaş yapısı; oversize kalıp, düz desen, uzun kol detaylarıyla öne çıkar. Abruzzo koleksiyonunun modern ve zamansız çizgisini yansıtır.",
     "category": 9,
@@ -6209,7 +6209,7 @@
   "model": "catalog.product",
   "pk": 285,
   "fields": {
-    "title": "Dik Yaka Sweatshirt - Bordo",
+    "title": "2'li Dik Yaka Sweatshirt - Lacivert - Kırmızı",
     "slug": "dik-yaka-sweatshirt-bordo",
     "description": "Örme polyester karışımlı kumaş yapısı; oversize kalıp, düz desen, uzun kol detaylarıyla öne çıkar. Abruzzo koleksiyonunun modern ve zamansız çizgisini yansıtır.",
     "category": 9,
@@ -6335,7 +6335,7 @@
   "model": "catalog.product",
   "pk": 291,
   "fields": {
-    "title": "Oversize Sweatshirt - Siyah",
+    "title": "Michigan Baskılı Oversize Sweatshirt - Siyah",
     "slug": "oversize-sweatshirt-siyah",
     "description": "Örme polyester karışımlı kumaş yapısı; oversize kalıp, düz desen, uzun kol detaylarıyla öne çıkar. Abruzzo koleksiyonunun modern ve zamansız çizgisini yansıtır.",
     "category": 9,
@@ -6524,7 +6524,7 @@
   "model": "catalog.product",
   "pk": 300,
   "fields": {
-    "title": "3'lü Dik Yakalı Fermuarlı Oversize Unisex Sweatshirt 2 İplik Şardonlu",
+    "title": "3'lü Dik Yakalı Fermuarlı Oversize Unisex Sweatshirt 2 İplik Şardonlu - Siyah - Gri - Sarı",
     "slug": "3lu-dik-yakali-fermuarli-oversize-unisex-sweatshirt-2iplik-sardonlu",
     "description": "Örme polyester karışımlı kumaş yapısı; oversize kalıp, düz desen, uzun kol detaylarıyla öne çıkar. Abruzzo koleksiyonunun modern ve zamansız çizgisini yansıtır.",
     "category": 9,
@@ -6797,7 +6797,7 @@
   "model": "catalog.product",
   "pk": 313,
   "fields": {
-    "title": "Unisex Basic Sweatshirt - Gri",
+    "title": "Unisex Basic Kapüşonlu Sweatshirt - Gri",
     "slug": "unisex-basic-sweatshirt-gri",
     "description": "Örme polyester karışımlı kumaş yapısı; oversize kalıp, düz desen, uzun kol detaylarıyla öne çıkar. Abruzzo koleksiyonunun modern ve zamansız çizgisini yansıtır.",
     "category": 9,
@@ -6818,7 +6818,7 @@
   "model": "catalog.product",
   "pk": 314,
   "fields": {
-    "title": "Dik Yaka Sweatshirt",
+    "title": "Dik Yaka Sweatshirt - Mint Yeşili",
     "slug": "dikyaka-sweatshirt",
     "description": "Örme polyester karışımlı kumaş yapısı; oversize kalıp, düz desen, uzun kol detaylarıyla öne çıkar. Abruzzo koleksiyonunun modern ve zamansız çizgisini yansıtır.",
     "category": 9,
@@ -7007,7 +7007,7 @@
   "model": "catalog.product",
   "pk": 323,
   "fields": {
-    "title": "3'lü Dik Yakalı Fermuarlı Oversize Unisex Sweatshirt 2 İplik Şardonlu",
+    "title": "3'lü Dik Yakalı Fermuarlı Oversize Unisex Sweatshirt 2 İplik Şardonlu - Siyah - Gri - Yeşil",
     "slug": "3lu-dik-yakali-fermuarli-oversize-unisex-sweatshirt-2iplik-sardonlu-2",
     "description": "Örme polyester karışımlı kumaş yapısı; oversize kalıp, düz desen, uzun kol detaylarıyla öne çıkar. Abruzzo koleksiyonunun modern ve zamansız çizgisini yansıtır.",
     "category": 9,
@@ -7196,7 +7196,7 @@
   "model": "catalog.product",
   "pk": 332,
   "fields": {
-    "title": "Dik Yaka Sweatshirt",
+    "title": "Dik Yaka Sweatshirt - Yeşil",
     "slug": "dikyaka-sweatshirt-2",
     "description": "Örme polyester karışımlı kumaş yapısı; oversize kalıp, düz desen, uzun kol detaylarıyla öne çıkar. Abruzzo koleksiyonunun modern ve zamansız çizgisini yansıtır.",
     "category": 9,
@@ -7490,7 +7490,7 @@
   "model": "catalog.product",
   "pk": 346,
   "fields": {
-    "title": "Unisex Basic Sweatshirt - Gri",
+    "title": "Unisex Basic Bisiklet Yaka Sweatshirt - Gri",
     "slug": "unisex-basic-sweatshirt-gri-2",
     "description": "Örme polyester karışımlı kumaş yapısı; oversize kalıp, düz desen, uzun kol detaylarıyla öne çıkar. Abruzzo koleksiyonunun modern ve zamansız çizgisini yansıtır.",
     "category": 9,
@@ -7595,7 +7595,7 @@
   "model": "catalog.product",
   "pk": 351,
   "fields": {
-    "title": "3'lü Dik Yakalı Fermuarlı Oversize Unisex Sweatshirt 2 İplik Şardonlu",
+    "title": "3'lü Dik Yakalı Fermuarlı Oversize Unisex Sweatshirt 2 İplik Şardonlu - Gri - Yeşil - Saks Mavisi",
     "slug": "3lu-dik-yakali-fermuarli-oversize-unisex-sweatshirt-2iplik-sardonlu-3",
     "description": "Örme polyester karışımlı kumaş yapısı; oversize kalıp, düz desen, uzun kol detaylarıyla öne çıkar. Abruzzo koleksiyonunun modern ve zamansız çizgisini yansıtır.",
     "category": 9,
@@ -7658,7 +7658,7 @@
   "model": "catalog.product",
   "pk": 354,
   "fields": {
-    "title": "3'lü Dik Yakalı Fermuarlı Oversize Unisex Sweatshirt 2 İplik Şardonlu",
+    "title": "3'lü Dik Yakalı Fermuarlı Oversize Unisex Sweatshirt 2 İplik Şardonlu - Bordo - Bej - Gri",
     "slug": "3lu-dik-yakali-fermuarli-oversize-unisex-sweatshirt-2iplik-sardonlu-4",
     "description": "Örme polyester karışımlı kumaş yapısı; oversize kalıp, düz desen, uzun kol detaylarıyla öne çıkar. Abruzzo koleksiyonunun modern ve zamansız çizgisini yansıtır.",
     "category": 9,
@@ -7721,7 +7721,7 @@
   "model": "catalog.product",
   "pk": 357,
   "fields": {
-    "title": "Dik Yaka Sweatshirt",
+    "title": "Dik Yaka Sweatshirt - Bej",
     "slug": "dikyaka-sweatshirt-3",
     "description": "Örme polyester karışımlı kumaş yapısı; oversize kalıp, düz desen, uzun kol detaylarıyla öne çıkar. Abruzzo koleksiyonunun modern ve zamansız çizgisini yansıtır.",
     "category": 9,
@@ -7847,7 +7847,7 @@
   "model": "catalog.product",
   "pk": 363,
   "fields": {
-    "title": "Unisex Basic Sweatshirt - Siyah",
+    "title": "2'li Unisex Basic Kapüşonlu Sweatshirt - Siyah",
     "slug": "unisex-basic-sweatshirt-siyah",
     "description": "Örme polyester karışımlı kumaş yapısı; oversize kalıp, düz desen, uzun kol detaylarıyla öne çıkar. Abruzzo koleksiyonunun modern ve zamansız çizgisini yansıtır.",
     "category": 9,
@@ -8036,7 +8036,7 @@
   "model": "catalog.product",
   "pk": 372,
   "fields": {
-    "title": "3'lü Avantaj Set Kapüşonlu Sweatshirt - Yeşil - Bebek Mavisi",
+    "title": "3'lü Avantaj Set Kapüşonlu Sweatshirt - Lila - Mint Yeşili - Bebek Mavisi",
     "slug": "3lu-avantaj-set-kapusonlu-sweatshirt-yesil-bebek-mavisi",
     "description": "Örme polyester karışımlı kumaş yapısı; oversize kalıp, düz desen, uzun kol detaylarıyla öne çıkar. Abruzzo koleksiyonunun modern ve zamansız çizgisini yansıtır.",
     "category": 9,
@@ -8057,7 +8057,7 @@
   "model": "catalog.product",
   "pk": 373,
   "fields": {
-    "title": "Dik Yaka Sweatshirt",
+    "title": "Dik Yaka Sweatshirt - Lila",
     "slug": "dikyaka-sweatshirt-4",
     "description": "Örme polyester karışımlı kumaş yapısı; oversize kalıp, düz desen, uzun kol detaylarıyla öne çıkar. Abruzzo koleksiyonunun modern ve zamansız çizgisini yansıtır.",
     "category": 9,
@@ -8120,7 +8120,7 @@
   "model": "catalog.product",
   "pk": 376,
   "fields": {
-    "title": "Crop Kapüşonlu Sweatshirt - Turuncu",
+    "title": "Crop Kapüşonlu Sweatshirt - Bordo",
     "slug": "crop-kadin-kapusonlu-sweatshirt-turuncu-2",
     "description": "Örme polyester karışımlı kumaş yapısı; oversize kalıp, düz desen, uzun kol detaylarıyla öne çıkar. Abruzzo koleksiyonunun modern ve zamansız çizgisini yansıtır.",
     "category": 9,
@@ -8162,7 +8162,7 @@
   "model": "catalog.product",
   "pk": 378,
   "fields": {
-    "title": "3'lü Dik Yakalı Fermuarlı Oversize Unisex Sweatshirt 2 İplik Şardonlu",
+    "title": "3'lü Dik Yakalı Fermuarlı Oversize Unisex Sweatshirt 2 İplik Şardonlu - Yeşil - Saks Mavisi - Siyah",
     "slug": "3lu-dik-yakali-fermuarli-oversize-unisex-sweatshirt-2iplik-sardonlu-5",
     "description": "Örme polyester karışımlı kumaş yapısı; oversize kalıp, düz desen, uzun kol detaylarıyla öne çıkar. Abruzzo koleksiyonunun modern ve zamansız çizgisini yansıtır.",
     "category": 9,
@@ -8246,7 +8246,7 @@
   "model": "catalog.product",
   "pk": 382,
   "fields": {
-    "title": "3'lü Dik Yakalı Fermuarlı Oversize Unisex Sweatshirt 2 İplik Şardonlu",
+    "title": "3'lü Dik Yakalı Fermuarlı Oversize Unisex Sweatshirt 2 İplik Şardonlu - Bej - Siyah - Kırmızı",
     "slug": "3lu-dik-yakali-fermuarli-oversize-unisex-sweatshirt-2iplik-sardonlu-6",
     "description": "Örme polyester karışımlı kumaş yapısı; oversize kalıp, düz desen, uzun kol detaylarıyla öne çıkar. Abruzzo koleksiyonunun modern ve zamansız çizgisini yansıtır.",
     "category": 9,
@@ -8372,7 +8372,7 @@
   "model": "catalog.product",
   "pk": 388,
   "fields": {
-    "title": "3'lü Avantaj Set Kapüşonlu Sweatshirt - Kırmızı - Kahverengi",
+    "title": "3'lü Avantaj Set Kapüşonlu Sweatshirt - Kahverengi - Yeşil - Kırmızı",
     "slug": "3lu-avantaj-set-kapusonlu-sweatshirt-kirmizi-kahverengi",
     "description": "Örme polyester karışımlı kumaş yapısı; oversize kalıp, düz desen, uzun kol detaylarıyla öne çıkar. Abruzzo koleksiyonunun modern ve zamansız çizgisini yansıtır.",
     "category": 9,
@@ -8414,7 +8414,7 @@
   "model": "catalog.product",
   "pk": 390,
   "fields": {
-    "title": "3'lü Avantaj Set Kapüşonlu Sweatshirt - Kırmızı - Kahverengi",
+    "title": "3'lü Avantaj Set Kapüşonlu Sweatshirt - Kahverengi - Yeşil - Kırmızı",
     "slug": "3lu-avantaj-set-kapusonlu-sweatshirt-kirmizi-kahverengi-2",
     "description": "Örme polyester karışımlı kumaş yapısı; oversize kalıp, düz desen, uzun kol detaylarıyla öne çıkar. Abruzzo koleksiyonunun modern ve zamansız çizgisini yansıtır.",
     "category": 9,
@@ -8540,7 +8540,7 @@
   "model": "catalog.product",
   "pk": 396,
   "fields": {
-    "title": "Dik Yaka Sweatshirt",
+    "title": "Dik Yaka Sweatshirt - Mint Yeşili",
     "slug": "dikyaka-sweatshirt-5",
     "description": "Örme polyester karışımlı kumaş yapısı; oversize kalıp, düz desen, uzun kol detaylarıyla öne çıkar. Abruzzo koleksiyonunun modern ve zamansız çizgisini yansıtır.",
     "category": 9,
@@ -8582,7 +8582,7 @@
   "model": "catalog.product",
   "pk": 398,
   "fields": {
-    "title": "3'lü Dik Yakalı Fermuarlı Oversize Unisex Sweatshirt 2 İplik Şardonlu",
+    "title": "3'lü Dik Yakalı Fermuarlı Oversize Unisex Sweatshirt 2 İplik Şardonlu - Siyah - Gri - Mavi",
     "slug": "3lu-dik-yakali-fermuarli-oversize-unisex-sweatshirt-2iplik-sardonlu-7",
     "description": "Örme polyester karışımlı kumaş yapısı; oversize kalıp, düz desen, uzun kol detaylarıyla öne çıkar. Abruzzo koleksiyonunun modern ve zamansız çizgisini yansıtır.",
     "category": 9,
@@ -8603,7 +8603,7 @@
   "model": "catalog.product",
   "pk": 399,
   "fields": {
-    "title": "Unisex Basic Sweatshirt - Siyah",
+    "title": "Unisex Basic Kapüşonlu Sweatshirt - Siyah",
     "slug": "unisex-basic-sweatshirt-siyah-2",
     "description": "Örme polyester karışımlı kumaş yapısı; oversize kalıp, düz desen, uzun kol detaylarıyla öne çıkar. Abruzzo koleksiyonunun modern ve zamansız çizgisini yansıtır.",
     "category": 9,
@@ -8645,7 +8645,7 @@
   "model": "catalog.product",
   "pk": 401,
   "fields": {
-    "title": "3'lü Dik Yakalı Fermuarlı Oversize Unisex Sweatshirt 2 İplik Şardonlu",
+    "title": "3'lü Dik Yakalı Fermuarlı Oversize Unisex Sweatshirt 2 İplik Şardonlu - Siyah - Gri - Sarı",
     "slug": "3lu-dik-yakali-fermuarli-oversize-unisex-sweatshirt-2iplik-sardonlu-8",
     "description": "Örme polyester karışımlı kumaş yapısı; oversize kalıp, düz desen, uzun kol detaylarıyla öne çıkar. Abruzzo koleksiyonunun modern ve zamansız çizgisini yansıtır.",
     "category": 9,
@@ -8834,7 +8834,7 @@
   "model": "catalog.product",
   "pk": 410,
   "fields": {
-    "title": "3'lü Avantaj Set Kapüşonlu Sweatshirt - Yeşil - Bebek Mavisi",
+    "title": "3'lü Avantaj Set Kapüşonlu Sweatshirt - Yeşil - Mint Yeşili - Bebek Mavisi",
     "slug": "3lu-avantaj-set-kapusonlu-sweatshirt-yesil-bebek-mavisi-2",
     "description": "Örme polyester karışımlı kumaş yapısı; oversize kalıp, düz desen, uzun kol detaylarıyla öne çıkar. Abruzzo koleksiyonunun modern ve zamansız çizgisini yansıtır.",
     "category": 9,
@@ -8876,7 +8876,7 @@
   "model": "catalog.product",
   "pk": 412,
   "fields": {
-    "title": "Oversize Sweatshirt - Siyah",
+    "title": "Baskılı Oversize Kapüşonlu Sweatshirt - Siyah",
     "slug": "oversize-sweatshirt-siyah-2",
     "description": "Örme polyester karışımlı kumaş yapısı; oversize kalıp, düz desen, uzun kol detaylarıyla öne çıkar. Abruzzo koleksiyonunun modern ve zamansız çizgisini yansıtır.",
     "category": 9,
@@ -8897,7 +8897,7 @@
   "model": "catalog.product",
   "pk": 413,
   "fields": {
-    "title": "Unisex Basic Sweatshirt - Mavi",
+    "title": "Unisex Basic Kapüşonlu Sweatshirt - Mavi",
     "slug": "unisex-basic-sweatshirt-mavi-2",
     "description": "Örme polyester karışımlı kumaş yapısı; oversize kalıp, düz desen, uzun kol detaylarıyla öne çıkar. Abruzzo koleksiyonunun modern ve zamansız çizgisini yansıtır.",
     "category": 9,
@@ -23496,7 +23496,7 @@
   "fields": {
     "product": 45,
     "image": "products/1077392269-g0.jpg",
-    "alt": "Unisex Renkli Bisiklet Yaka Sweatshirt",
+    "alt": "Unisex Bisiklet Yaka Sweatshirt - Turuncu",
     "color": null,
     "order": 0
   }
@@ -23507,7 +23507,7 @@
   "fields": {
     "product": 45,
     "image": "products/1077392269-g1.jpg",
-    "alt": "Unisex Renkli Bisiklet Yaka Sweatshirt",
+    "alt": "Unisex Bisiklet Yaka Sweatshirt - Turuncu",
     "color": null,
     "order": 1
   }
@@ -23518,7 +23518,7 @@
   "fields": {
     "product": 45,
     "image": "products/1077392269-g2.jpg",
-    "alt": "Unisex Renkli Bisiklet Yaka Sweatshirt",
+    "alt": "Unisex Bisiklet Yaka Sweatshirt - Turuncu",
     "color": null,
     "order": 2
   }
@@ -29986,7 +29986,7 @@
   "fields": {
     "product": 251,
     "image": "products/1077400981-g0.jpg",
-    "alt": "Unisex Renkli Bisiklet Yaka Sweatshirt",
+    "alt": "Unisex Bisiklet Yaka Sweatshirt - Bebek Mavisi",
     "color": null,
     "order": 0
   }
@@ -29997,7 +29997,7 @@
   "fields": {
     "product": 251,
     "image": "products/1077400981-g1.jpg",
-    "alt": "Unisex Renkli Bisiklet Yaka Sweatshirt",
+    "alt": "Unisex Bisiklet Yaka Sweatshirt - Bebek Mavisi",
     "color": null,
     "order": 1
   }
@@ -30316,7 +30316,7 @@
   "fields": {
     "product": 260,
     "image": "products/1077398842-g0.jpg",
-    "alt": "Unisex Basic Sweatshirt - Mavi",
+    "alt": "Unisex Basic Bisiklet Yaka Sweatshirt - Mavi",
     "color": null,
     "order": 0
   }
@@ -30327,7 +30327,7 @@
   "fields": {
     "product": 260,
     "image": "products/1077398842-g1.jpg",
-    "alt": "Unisex Basic Sweatshirt - Mavi",
+    "alt": "Unisex Basic Bisiklet Yaka Sweatshirt - Mavi",
     "color": null,
     "order": 1
   }
@@ -30822,7 +30822,7 @@
   "fields": {
     "product": 285,
     "image": "products/1077397143-g0.jpg",
-    "alt": "Dik Yaka Sweatshirt - Bordo",
+    "alt": "2'li Dik Yaka Sweatshirt - Lacivert - Kırmızı",
     "color": null,
     "order": 0
   }
@@ -30833,7 +30833,7 @@
   "fields": {
     "product": 285,
     "image": "products/1077397143-g1.jpg",
-    "alt": "Dik Yaka Sweatshirt - Bordo",
+    "alt": "2'li Dik Yaka Sweatshirt - Lacivert - Kırmızı",
     "color": null,
     "order": 1
   }
@@ -30987,7 +30987,7 @@
   "fields": {
     "product": 291,
     "image": "products/1077395913-g0.jpg",
-    "alt": "Oversize Sweatshirt - Siyah",
+    "alt": "Michigan Baskılı Oversize Sweatshirt - Siyah",
     "color": null,
     "order": 0
   }
@@ -30998,7 +30998,7 @@
   "fields": {
     "product": 291,
     "image": "products/1077395913-g1.jpg",
-    "alt": "Oversize Sweatshirt - Siyah",
+    "alt": "Michigan Baskılı Oversize Sweatshirt - Siyah",
     "color": null,
     "order": 1
   }
@@ -31009,7 +31009,7 @@
   "fields": {
     "product": 291,
     "image": "products/1077395913-g2.jpg",
-    "alt": "Oversize Sweatshirt - Siyah",
+    "alt": "Michigan Baskılı Oversize Sweatshirt - Siyah",
     "color": null,
     "order": 2
   }
@@ -31020,7 +31020,7 @@
   "fields": {
     "product": 291,
     "image": "products/1077395913-g3.jpg",
-    "alt": "Oversize Sweatshirt - Siyah",
+    "alt": "Michigan Baskılı Oversize Sweatshirt - Siyah",
     "color": null,
     "order": 3
   }
@@ -31031,7 +31031,7 @@
   "fields": {
     "product": 291,
     "image": "products/1077395913-g4.jpg",
-    "alt": "Oversize Sweatshirt - Siyah",
+    "alt": "Michigan Baskılı Oversize Sweatshirt - Siyah",
     "color": null,
     "order": 4
   }
@@ -31042,7 +31042,7 @@
   "fields": {
     "product": 291,
     "image": "products/1077395913-g5.jpg",
-    "alt": "Oversize Sweatshirt - Siyah",
+    "alt": "Michigan Baskılı Oversize Sweatshirt - Siyah",
     "color": null,
     "order": 5
   }
@@ -31185,7 +31185,7 @@
   "fields": {
     "product": 300,
     "image": "products/1077395218-g0.jpg",
-    "alt": "3'lü Dik Yakalı Fermuarlı Oversize Unisex Sweatshirt 2 İplik Şardonlu",
+    "alt": "3'lü Dik Yakalı Fermuarlı Oversize Unisex Sweatshirt 2 İplik Şardonlu - Siyah - Gri - Sarı",
     "color": null,
     "order": 0
   }
@@ -31471,7 +31471,7 @@
   "fields": {
     "product": 313,
     "image": "products/1077393118-g0.jpg",
-    "alt": "Unisex Basic Sweatshirt - Gri",
+    "alt": "Unisex Basic Kapüşonlu Sweatshirt - Gri",
     "color": null,
     "order": 0
   }
@@ -31482,7 +31482,7 @@
   "fields": {
     "product": 314,
     "image": "products/1077392977-g0.jpg",
-    "alt": "Dik Yaka Sweatshirt",
+    "alt": "Dik Yaka Sweatshirt - Mint Yeşili",
     "color": null,
     "order": 0
   }
@@ -31493,7 +31493,7 @@
   "fields": {
     "product": 314,
     "image": "products/1077392977-g1.jpg",
-    "alt": "Dik Yaka Sweatshirt",
+    "alt": "Dik Yaka Sweatshirt - Mint Yeşili",
     "color": null,
     "order": 1
   }
@@ -31724,7 +31724,7 @@
   "fields": {
     "product": 323,
     "image": "products/1077391031-g0.jpg",
-    "alt": "3'lü Dik Yakalı Fermuarlı Oversize Unisex Sweatshirt 2 İplik Şardonlu",
+    "alt": "3'lü Dik Yakalı Fermuarlı Oversize Unisex Sweatshirt 2 İplik Şardonlu - Siyah - Gri - Yeşil",
     "color": null,
     "order": 0
   }
@@ -31999,7 +31999,7 @@
   "fields": {
     "product": 332,
     "image": "products/1077388748-g0.jpg",
-    "alt": "Dik Yaka Sweatshirt",
+    "alt": "Dik Yaka Sweatshirt - Yeşil",
     "color": null,
     "order": 0
   }
@@ -32252,7 +32252,7 @@
   "fields": {
     "product": 346,
     "image": "products/1077383857-g0.jpg",
-    "alt": "Unisex Basic Sweatshirt - Gri",
+    "alt": "Unisex Basic Bisiklet Yaka Sweatshirt - Gri",
     "color": null,
     "order": 0
   }
@@ -32263,7 +32263,7 @@
   "fields": {
     "product": 346,
     "image": "products/1077383857-g1.jpg",
-    "alt": "Unisex Basic Sweatshirt - Gri",
+    "alt": "Unisex Basic Bisiklet Yaka Sweatshirt - Gri",
     "color": null,
     "order": 1
   }
@@ -32274,7 +32274,7 @@
   "fields": {
     "product": 346,
     "image": "products/1077383857-g2.jpg",
-    "alt": "Unisex Basic Sweatshirt - Gri",
+    "alt": "Unisex Basic Bisiklet Yaka Sweatshirt - Gri",
     "color": null,
     "order": 2
   }
@@ -32384,7 +32384,7 @@
   "fields": {
     "product": 351,
     "image": "products/1077379851-g0.jpg",
-    "alt": "3'lü Dik Yakalı Fermuarlı Oversize Unisex Sweatshirt 2 İplik Şardonlu",
+    "alt": "3'lü Dik Yakalı Fermuarlı Oversize Unisex Sweatshirt 2 İplik Şardonlu - Gri - Yeşil - Saks Mavisi",
     "color": null,
     "order": 0
   }
@@ -32417,7 +32417,7 @@
   "fields": {
     "product": 354,
     "image": "products/1077374805-g0.jpg",
-    "alt": "3'lü Dik Yakalı Fermuarlı Oversize Unisex Sweatshirt 2 İplik Şardonlu",
+    "alt": "3'lü Dik Yakalı Fermuarlı Oversize Unisex Sweatshirt 2 İplik Şardonlu - Bordo - Bej - Gri",
     "color": null,
     "order": 0
   }
@@ -32461,7 +32461,7 @@
   "fields": {
     "product": 357,
     "image": "products/1077371876-g0.jpg",
-    "alt": "Dik Yaka Sweatshirt",
+    "alt": "Dik Yaka Sweatshirt - Bej",
     "color": null,
     "order": 0
   }
@@ -32560,7 +32560,7 @@
   "fields": {
     "product": 363,
     "image": "products/1077371433-g0.jpg",
-    "alt": "Unisex Basic Sweatshirt - Siyah",
+    "alt": "2'li Unisex Basic Kapüşonlu Sweatshirt - Siyah",
     "color": null,
     "order": 0
   }
@@ -32703,7 +32703,7 @@
   "fields": {
     "product": 372,
     "image": "products/1077370824-g0.jpg",
-    "alt": "3'lü Avantaj Set Kapüşonlu Sweatshirt - Yeşil - Bebek Mavisi",
+    "alt": "3'lü Avantaj Set Kapüşonlu Sweatshirt - Lila - Mint Yeşili - Bebek Mavisi",
     "color": null,
     "order": 0
   }
@@ -32714,7 +32714,7 @@
   "fields": {
     "product": 373,
     "image": "products/1077370816-g0.jpg",
-    "alt": "Dik Yaka Sweatshirt",
+    "alt": "Dik Yaka Sweatshirt - Lila",
     "color": null,
     "order": 0
   }
@@ -32769,7 +32769,7 @@
   "fields": {
     "product": 376,
     "image": "products/1077369858-g0.jpg",
-    "alt": "Crop Kapüşonlu Sweatshirt - Turuncu",
+    "alt": "Crop Kapüşonlu Sweatshirt - Bordo",
     "color": null,
     "order": 0
   }
@@ -32791,7 +32791,7 @@
   "fields": {
     "product": 378,
     "image": "products/1077369567-g0.jpg",
-    "alt": "3'lü Dik Yakalı Fermuarlı Oversize Unisex Sweatshirt 2 İplik Şardonlu",
+    "alt": "3'lü Dik Yakalı Fermuarlı Oversize Unisex Sweatshirt 2 İplik Şardonlu - Yeşil - Saks Mavisi - Siyah",
     "color": null,
     "order": 0
   }
@@ -32835,7 +32835,7 @@
   "fields": {
     "product": 382,
     "image": "products/1077369441-g0.jpg",
-    "alt": "3'lü Dik Yakalı Fermuarlı Oversize Unisex Sweatshirt 2 İplik Şardonlu",
+    "alt": "3'lü Dik Yakalı Fermuarlı Oversize Unisex Sweatshirt 2 İplik Şardonlu - Bej - Siyah - Kırmızı",
     "color": null,
     "order": 0
   }
@@ -32956,7 +32956,7 @@
   "fields": {
     "product": 388,
     "image": "products/1077369344-g0.jpg",
-    "alt": "3'lü Avantaj Set Kapüşonlu Sweatshirt - Kırmızı - Kahverengi",
+    "alt": "3'lü Avantaj Set Kapüşonlu Sweatshirt - Kahverengi - Yeşil - Kırmızı",
     "color": null,
     "order": 0
   }
@@ -32978,7 +32978,7 @@
   "fields": {
     "product": 390,
     "image": "products/1077369337-g0.jpg",
-    "alt": "3'lü Avantaj Set Kapüşonlu Sweatshirt - Kırmızı - Kahverengi",
+    "alt": "3'lü Avantaj Set Kapüşonlu Sweatshirt - Kahverengi - Yeşil - Kırmızı",
     "color": null,
     "order": 0
   }
@@ -33044,7 +33044,7 @@
   "fields": {
     "product": 396,
     "image": "products/1077368983-g0.jpg",
-    "alt": "Dik Yaka Sweatshirt",
+    "alt": "Dik Yaka Sweatshirt - Mint Yeşili",
     "color": null,
     "order": 0
   }
@@ -33055,7 +33055,7 @@
   "fields": {
     "product": 396,
     "image": "products/1077368983-g1.jpg",
-    "alt": "Dik Yaka Sweatshirt",
+    "alt": "Dik Yaka Sweatshirt - Mint Yeşili",
     "color": null,
     "order": 1
   }
@@ -33099,7 +33099,7 @@
   "fields": {
     "product": 398,
     "image": "products/1077368862-g0.jpg",
-    "alt": "3'lü Dik Yakalı Fermuarlı Oversize Unisex Sweatshirt 2 İplik Şardonlu",
+    "alt": "3'lü Dik Yakalı Fermuarlı Oversize Unisex Sweatshirt 2 İplik Şardonlu - Siyah - Gri - Mavi",
     "color": null,
     "order": 0
   }
@@ -33110,7 +33110,7 @@
   "fields": {
     "product": 399,
     "image": "products/1077368848-g0.jpg",
-    "alt": "Unisex Basic Sweatshirt - Siyah",
+    "alt": "Unisex Basic Kapüşonlu Sweatshirt - Siyah",
     "color": null,
     "order": 0
   }
@@ -33132,7 +33132,7 @@
   "fields": {
     "product": 401,
     "image": "products/1077368801-g0.jpg",
-    "alt": "3'lü Dik Yakalı Fermuarlı Oversize Unisex Sweatshirt 2 İplik Şardonlu",
+    "alt": "3'lü Dik Yakalı Fermuarlı Oversize Unisex Sweatshirt 2 İplik Şardonlu - Siyah - Gri - Sarı",
     "color": null,
     "order": 0
   }
@@ -33231,7 +33231,7 @@
   "fields": {
     "product": 410,
     "image": "products/1077368664-g0.jpg",
-    "alt": "3'lü Avantaj Set Kapüşonlu Sweatshirt - Yeşil - Bebek Mavisi",
+    "alt": "3'lü Avantaj Set Kapüşonlu Sweatshirt - Yeşil - Mint Yeşili - Bebek Mavisi",
     "color": null,
     "order": 0
   }
@@ -33253,7 +33253,7 @@
   "fields": {
     "product": 412,
     "image": "products/1077366270-g0.jpg",
-    "alt": "Oversize Sweatshirt - Siyah",
+    "alt": "Baskılı Oversize Kapüşonlu Sweatshirt - Siyah",
     "color": null,
     "order": 0
   }
@@ -33264,7 +33264,7 @@
   "fields": {
     "product": 413,
     "image": "products/1077366265-g0.jpg",
-    "alt": "Unisex Basic Sweatshirt - Mavi",
+    "alt": "Unisex Basic Kapüşonlu Sweatshirt - Mavi",
     "color": null,
     "order": 0
   }
