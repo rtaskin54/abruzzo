@@ -17,7 +17,7 @@
   {% if order.cod_fee %}<div class="flex justify-between"><dt class="text-ink-2">Kapıda ödeme ücreti</dt><dd>{{ order.cod_fee|tl }}</dd></div>{% endif %}
   <div class="flex justify-between border-t border-line pt-3 text-base font-medium"><dt>Toplam</dt><dd>{{ order.total|tl }}</dd></div>
 </dl>
-{% if order.payment_method == "havale" and order.status == "pending" %}
+{% if order.awaiting_bank_transfer %}
   <div class="mt-6 bg-surface p-4 text-sm">
     <p class="label">Havale / EFT bilgileri</p>
     <p class="mt-2">{{ bank_info.bank_name }} · {{ bank_info.account_holder }}</p>

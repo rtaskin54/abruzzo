@@ -64,7 +64,7 @@ def _after_order_created(request, order):
     sayfa yönlendirme (e-posta ödeme onaylanınca callback'te gider). Sepet burada
     DEĞİL, sonuç sayfasında boşaltılır.
     """
-    if policy_for(order.payment_method).pays_online:
+    if order.payment_policy.pays_online:
         return _start_card_payment(request, order)
     request.session[CHECKOUT_ORDER_SESSION_KEY] = order.order_number
     send_order_confirmation_email(order)
@@ -164,7 +164,7 @@ def _settle_checkout_cart(request, order):
     """
     if request.session.get(CHECKOUT_ORDER_SESSION_KEY) != order.order_number:
         return
-    if policy_for(order.payment_method).pays_online and order.status == Order.Status.PENDING:
+    if order.awaiting_online_payment:
         return
     del request.session[CHECKOUT_ORDER_SESSION_KEY]
     if order.status != Order.Status.CANCELLED:

@@ -76,6 +76,22 @@ class Order(models.Model):
     def __str__(self):
         return self.order_number
 
+    @property
+    def payment_policy(self):
+        # payment_methods bu modülü içe aktarır; döngüyü kırmak için geç içe aktarma.
+        from .payment_methods import policy_for
+        return policy_for(self.payment_method)
+
+    @property
+    def awaiting_online_payment(self):
+        """Kart ödemesinin sonucu henüz gelmedi (PENDING + çevrimiçi yöntem)."""
+        return self.status == self.Status.PENDING and self.payment_policy.pays_online
+
+    @property
+    def awaiting_bank_transfer(self):
+        """Havale bekleniyor: Alıcı'ya banka bilgisi gösterilir."""
+        return self.status == self.Status.PENDING and self.payment_policy.pays_by_bank_transfer
+
     def save(self, *args, **kwargs):
         if self.order_number:
             return super().save(*args, **kwargs)

@@ -1,4 +1,3 @@
-from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.http import HttpResponse
@@ -7,6 +6,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from catalog.queries import new_products
 
+from . import pricing
 from .models import Subscriber
 
 
@@ -45,7 +45,7 @@ def returns(request):
 
 
 def shipping(request):
-    return render(request, "core/shipping.html", {"cod_fee": settings.COD_FEE})
+    return render(request, "core/shipping.html", {"cod_fee": pricing.cod_fee()})
 
 
 def faq(request):

@@ -11,7 +11,7 @@ Ara toplam: {{ order.subtotal|tl }}
 Kargo: {{ order.shipping_cost|tl }}{% if order.cod_fee %}
 Kapıda ödeme farkı: {{ order.cod_fee|tl }}{% endif %}
 Toplam: {{ order.total|tl }}
-{% if order.payment_method == "havale" %}
+{% if order.awaiting_bank_transfer %}
 Havale / EFT
 {{ bank_info.bank_name }}, {{ bank_info.account_holder }}
 IBAN: {{ bank_info.iban }}

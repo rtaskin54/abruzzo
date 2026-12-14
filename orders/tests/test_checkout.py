@@ -76,6 +76,18 @@ class CheckoutTests(TestCase):
         # confirmation email sent
         self.assertEqual(len(mail.outbox), 1)
         self.assertIn(order.order_number, mail.outbox[0].subject)
+        self.assertIn("IBAN", mail.outbox[0].body)
+
+    def test_kapida_confirmation_email_has_no_bank_info(self):
+        self.client.force_login(self.user)
+        self._add_to_cart(qty=1)
+        self.client.post(reverse("orders:checkout"), {
+            "address": self.address.pk,
+            "payment_method": Order.PaymentMethod.KAPIDA,
+            "note": "",
+        })
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertNotIn("IBAN", mail.outbox[0].body)
 
     def test_kapida_order_total_includes_cod_fee(self):
         self.client.force_login(self.user)
