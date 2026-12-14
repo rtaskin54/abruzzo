@@ -61,6 +61,10 @@ class Order(models.Model):
     iyzico_token = models.CharField("iyzico token", max_length=64, blank=True, db_index=True)
     iyzico_payment_id = models.CharField("iyzico ödeme kimliği", max_length=64, blank=True)
     paid_at = models.DateTimeField("Ödeme zamanı", null=True, blank=True)
+    # Tembel temizliğin bu siparişi son sorguladığı an. Sonuçlanmayan sipariş sıranın
+    # sonuna geçer, yenilerin önünü tıkamaz (services.release_abandoned_card_orders).
+    payment_checked_at = models.DateTimeField(
+        "Ödeme son kontrol", null=True, blank=True, editable=False)
     created_at = models.DateTimeField("Oluşturulma", auto_now_add=True)
     updated_at = models.DateTimeField("Güncelleme", auto_now=True)
 

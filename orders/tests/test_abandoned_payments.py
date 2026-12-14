@@ -111,6 +111,38 @@ class ReleaseAbandonedCardOrdersTests(CardOrderMixin, TestCase):
         self.assertEqual(
             Order.objects.filter(status=Order.Status.PENDING).count(), 3)
 
+    def test_unverifiable_orders_do_not_keep_newer_ones_from_being_released(self):
+        # Doğrulanamayan sonuç siparişi PENDING bırakır (admin bakar). En eski üç sipariş
+        # böyleyse bile daha yeni yarım sipariş sonraki geçişte sonuçlanmalı (öykü 48).
+        self.age(36)  # en yenisi, ödenmemiş
+        stuck = self.make_stale_orders(3)
+        by_token = {f"tok-x{i}": paid(o, signature_valid=False) for i, o in enumerate(stuck)}
+        by_token["tok-1"] = declined()
+
+        def retrieve(token, **kwargs):
+            return by_token[token]
+
+        self.release(retrieve)
+        self.release(retrieve)
+        self.assertEqual(self.order.status, Order.Status.CANCELLED)
+        # stok 6'ya çekildi, takılan üç sipariş 3 adet tutuyor, bu siparişin 2 adedi döndü
+        self.assertEqual(self.stock(), 5)
+
+    def test_order_that_always_fails_does_not_block_newer_ones(self):
+        # Geçiş ilk IyzicoError'da biter; hep hata veren en eski sipariş her geçişi
+        # kendinde bitirirse daha yenisine hiç sıra gelmez.
+        self.age(36)  # en yenisi, ödenmemiş
+        self.make_stale_orders(1)  # tok-x0, hep hata verir
+
+        def retrieve(token, **kwargs):
+            if token == "tok-x0":
+                raise iyzico.IyzicoError("imza geçersiz")
+            return declined()
+
+        self.release(retrieve)
+        self.release(retrieve)
+        self.assertEqual(self.order.status, Order.Status.CANCELLED)
+
     def test_cleanup_uses_a_shorter_timeout_than_the_callback(self):
         self.assertLess(sum(CLEANUP_RETRIEVE_TIMEOUT), sum(iyzico.TIMEOUT))
         self.assertLessEqual(sum(CLEANUP_RETRIEVE_TIMEOUT) * CLEANUP_BATCH_SIZE, 30)

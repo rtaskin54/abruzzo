@@ -223,17 +223,22 @@ CLEANUP_RETRIEVE_TIMEOUT = (3, 5)  # (bağlanma, okuma) saniye; callback iyzico.
 def release_abandoned_card_orders():
     """Yarım kalmış kart ödemelerini iyzico'dan sorgulayıp sonuçlandırır (cron'suz).
 
-    35 dakikadan eski PENDING+KART siparişlerin en eski CLEANUP_BATCH_SIZE tanesi
+    35 dakikadan eski PENDING+KART siparişlerden CLEANUP_BATCH_SIZE tanesi
     settle_card_payment ile onaylanır ya da iptal edilip stokları iade edilir. Ödeme
     kimliği olanlar (fraud incelemesinde, admin bakar) atlanır. iyzico'ya ulaşılamazsa
     geçiş orada biter (sipariş değişmez, hata yükselmez); kalanlar sonraki tetikleyicide.
+
+    Sıra: hiç sorgulanmamışlar önce, sonra en uzun süredir sorgulanmayanlar. Sorgulanan
+    her sipariş (sonuçlanmasa da, hata verse de) payment_checked_at alır ve sıranın
+    sonuna geçer: doğrulanamayan ya da hep hata veren sipariş yenilerin önünü tıkamaz.
     """
-    cutoff = timezone.now() - ABANDONED_CARD_PAYMENT_AFTER
+    now = timezone.now()
     stale = awaiting_card_payment().filter(
-        created_at__lt=cutoff,
+        created_at__lt=now - ABANDONED_CARD_PAYMENT_AFTER,
         iyzico_payment_id="",
-    ).order_by("created_at")[:CLEANUP_BATCH_SIZE]
+    ).order_by(F("payment_checked_at").asc(nulls_first=True), "created_at")[:CLEANUP_BATCH_SIZE]
     for order in stale:
+        Order.objects.filter(pk=order.pk).update(payment_checked_at=now)
         try:
             settle_card_payment(order, timeout=CLEANUP_RETRIEVE_TIMEOUT)
         except iyzico.IyzicoError as exc:
