@@ -22,6 +22,8 @@ class PrepareDemoCatalogTests(TestCase):
         self.info_cards.write_text("", encoding="utf-8")
         self.names_csv = self.tmp / "adlar.csv"
         self.write_names([])
+        self.duplicates = self.tmp / "tekrarlar.txt"
+        self.duplicates.write_text("", encoding="utf-8")
 
     def write_names(self, rows):
         with open(self.names_csv, "w", encoding="utf-8-sig", newline="") as f:
@@ -31,7 +33,12 @@ class PrepareDemoCatalogTests(TestCase):
 
     def run_command(self, **extra):
         out = StringIO()
-        options = {"info_cards": str(self.info_cards), "names_csv": str(self.names_csv), **extra}
+        options = {
+            "info_cards": str(self.info_cards),
+            "names_csv": str(self.names_csv),
+            "duplicates": str(self.duplicates),
+            **extra,
+        }
         call_command("prepare_demo_catalog", stdout=out, stderr=StringIO(), **options)
         return out.getvalue()
 
@@ -42,6 +49,17 @@ class PrepareDemoCatalogTests(TestCase):
         self.assertEqual(hidden, {"1001", "1002", "1003"})
         # "Bebek Mavisi" bir renk adıdır; ürün görünür kalır
         self.assertTrue(Product.objects.get(trendyol_id="1004").is_active)
+        self.assertEqual(Product.objects.count(), 8)
+
+    def test_hides_listed_duplicate_listings_without_deleting(self):
+        self.duplicates.write_text(
+            "# aynı fotoğraf, iki Trendyol ilanı\n1006  # 1005'in tekrarı\n\n1008\n", encoding="utf-8"
+        )
+
+        self.run_command()
+
+        hidden = set(Product.objects.filter(is_active=False).values_list("trendyol_id", flat=True))
+        self.assertEqual(hidden, {"1001", "1002", "1003", "1006", "1008"})
         self.assertEqual(Product.objects.count(), 8)
 
     def test_deletes_listed_info_cards_and_renumbers_remaining_images(self):

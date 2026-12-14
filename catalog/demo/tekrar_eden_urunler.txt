@@ -1,0 +1,7 @@
+# Trendyol'da iki kez listelenmiş aynı ürünler (#33). Fotoğraflar aynı; her
+# çiftin biri gizlenir (is_active=False, silinmez). Satır başına bir
+# trendyol_id; "#" sonrası yorumdur.
+1077368983  # Dik Yaka Sweatshirt - Mint Yeşili; kalan: 1077392977 (fotoğraflar byte-aynı)
+1077369337  # 3'lü Avantaj Set Kapüşonlu Sweatshirt, 1.199,99 ₺; kalan: 1077369344, 999,99 ₺ (fotoğraf byte-aynı)
+1077368801  # 3'lü Dik Yakalı Fermuarlı Sweatshirt - Siyah - Gri - Sarı; kalan: 1077395218
+1077370816  # Dik Yaka Sweatshirt - Lila, 349 ₺; kalan: 1077392482, 339 ₺

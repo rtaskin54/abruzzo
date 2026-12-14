@@ -2,6 +2,7 @@
 
 Runs, in order:
   1. hide products that don't belong in a women's-wear Demo (baby, byclasman, "Erkek")
+     and the listed duplicate Trendyol listings (same product, same photos)
   2. delete the approved info-card images (size charts, logos, care cards)
   3. remap categories to the seven flat Demo categories
   4. apply the reviewed product-name CSV
@@ -102,6 +103,7 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--info-cards", default=str(DATA_DIR / "bilgi_karti_gorselleri.txt"))
+        parser.add_argument("--duplicates", default=str(DATA_DIR / "tekrar_eden_urunler.txt"))
         parser.add_argument("--names-csv", default=str(DATA_DIR / "ad_temizligi.csv"))
         parser.add_argument(
             "--write-names-csv",
@@ -115,18 +117,24 @@ class Command(BaseCommand):
             self.write_names_csv(Path(opts["names_csv"]), opts["force"])
             return
         with transaction.atomic():
-            self.hide_products()
+            self.hide_products(opts["duplicates"])
             self.delete_info_cards(opts["info_cards"])
             self.remap_categories()
             self.apply_names(opts["names_csv"])
             self.drop_blacklisted_attributes()
 
-    def hide_products(self):
+    def hide_products(self, duplicates_path):
         ids = [
             p.pk
             for p in Product.objects.filter(is_active=True).only("pk", "title")
             if any(rx.search(p.title) for rx in HIDE_PATTERNS)
         ]
+        # One trendyol_id per line; "#" starts a comment (whole line or trailing).
+        duplicate_tids = {
+            line.split("#", 1)[0].strip()
+            for line in Path(duplicates_path).read_text(encoding="utf-8").splitlines()
+        } - {""}
+        ids += Product.objects.filter(is_active=True, trendyol_id__in=duplicate_tids).values_list("pk", flat=True)
         n = Product.objects.filter(pk__in=ids).update(is_active=False, is_featured=False)
         self.stdout.write(f"1. Gizlenen ürün: {n}")
 

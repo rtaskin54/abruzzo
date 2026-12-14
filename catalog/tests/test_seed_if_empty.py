@@ -37,8 +37,8 @@ class DemoFixtureTests(TestCase):
             list(Category.objects.values_list("name", flat=True)),
             ["Sweatshirt", "Kazak & Triko", "Bluz & Gömlek", "Elbise & Tulum", "Pantolon", "Tayt", "Tişört & Atlet"],
         )
-        self.assertEqual(Product.objects.filter(is_active=True).count(), 383)
-        self.assertEqual(Product.objects.filter(is_active=False).count(), 23)
+        self.assertEqual(Product.objects.filter(is_active=True).count(), 379)
+        self.assertEqual(Product.objects.filter(is_active=False).count(), 27)
         self.assertFalse(ProductAttribute.objects.filter(name__in=["Kutu Durumu", "Renk"]).exists())
 
     def test_fixture_char_fields_fit_postgres_limits(self):
