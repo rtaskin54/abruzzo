@@ -23,7 +23,7 @@ Hazır bir Alıcı hesabı var. Hesapta kayıtlı bir teslimat adresi bulunduğu
 4. **Sepet:** "Sepete ekle"ye basın. Üst menüdeki sepet sayısı güncellenir. Sepet sayfasında (`/sepet/`) adedi değiştirin ve ücretsiz kargo eşiğini görün.
 5. **Kayıt / giriş:** "Ödemeye geç"e basın. Ödeme için üyelik gerekir. Test Alıcı hesabıyla giriş yapın ya da yeni üye olun.
 6. **Kartla ödeme:** Ödeme sayfasında kayıtlı adresi seçin, ödeme yöntemi olarak **Kart**'ı seçin. Açılan iyzico test sayfasında aşağıdaki test kartlarından birini girin.
-7. **Hesabım** (`/hesap/`): "Siparişlerim" bölümünde yeni siparişinizi, "Adreslerim" bölümünde kayıtlı adresinizi, favorilerde 2. adımda eklediğiniz ürünü görün.
+7. **Hesabım** (`/hesap/`): "Son siparişler" bölümünde yeni siparişinizi, "Teslimat adresi" bölümünde kayıtlı adresinizi görün. Üstteki bağlantılardan "Siparişlerim" ve "Adreslerim" sayfalarına geçebilir, "Favorilerim"de 2. adımda eklediğiniz ürünü bulabilirsiniz.
 
 ## Test kartları (iyzico sandbox)
 

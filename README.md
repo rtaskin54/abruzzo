@@ -70,7 +70,9 @@ cart/        oturum tabanlı sepet + sepet sayfası
 orders/      sipariş, ödeme sayfası, iyzico istemcisi ve callback, admin iptali
 accounts/    e-posta ile giriş, adres defteri, Hesabım
 core/        ana sayfa, bilgi sayfaları, Basic Auth / noindex middleware, ücret kuralları
-templates/   şablonlar;  static/  Tailwind kaynağı, derlenmiş CSS, vendored HTMX/Alpine
+templates/   şablonlar
+assets/      Tailwind kaynağı (app.css)
+static/      derlenmiş CSS, vendored HTMX/Alpine
 tests/       Playwright E2E
 ```
 
