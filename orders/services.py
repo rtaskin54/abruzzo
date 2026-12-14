@@ -33,6 +33,21 @@ class OutOfStockError(Exception):
         super().__init__("Yetersiz stok")
 
 
+def lock_variants(variant_ids):
+    """Sepetteki varyantları satır kilidiyle (select_for_update) getirir.
+
+    Kilit yalnızca varyant satırlarına konur (of=("self",)): size/color boş
+    olabilir ve Postgres LEFT OUTER JOIN'in boş tarafını kilitlemeyi reddeder
+    (her sipariş 500 olur). SQLite FOR UPDATE'i yok saydığı için testlerde
+    görünmez; bkz. orders/tests/test_stock_lock_postgres.py.
+    """
+    return (
+        ProductVariant.objects.select_for_update(of=("self",))
+        .filter(id__in=variant_ids)
+        .select_related("product", "size", "color")
+    )
+
+
 @transaction.atomic
 def create_order_from_cart(*, user, cart, address, payment_method, note=""):
     """Turn a session cart into an Order, locking stock rows for the duration.
@@ -40,12 +55,7 @@ def create_order_from_cart(*, user, cart, address, payment_method, note=""):
     Raises OutOfStockError (rolling back) if any line exceeds available stock.
     """
     variant_ids = [int(k) for k in cart.cart.keys()]
-    locked = (
-        ProductVariant.objects.select_for_update()
-        .filter(id__in=variant_ids)
-        .select_related("product", "size", "color")
-    )
-    locked_map = {v.id: v for v in locked}
+    locked_map = {v.id: v for v in lock_variants(variant_ids)}
 
     unavailable = []
     line_specs = []  # (variant, qty, unit_price, line_total)
