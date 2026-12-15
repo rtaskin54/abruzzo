@@ -11,7 +11,7 @@ requests>=2.33
 beautifulsoup4>=4.12
 
 # --- Dev / lint (not needed at runtime) ---
-flake8>=7.0
+flake8>=7.5.0
 
 # --- Production / deploy ---
 psycopg2-binary>=2.9
