@@ -46,3 +46,8 @@ class RenderBlueprintTests(TestCase):
 
     def test_service_name(self):
         self.assertEqual(service_value("name"), "abruzzo-demo")
+
+    def test_service_deploys_from_main(self):
+        # The Blueprint was created on feat/yeni-demo and Render can't change a
+        # Blueprint's branch; without `branch:` the service follows that branch.
+        self.assertEqual(service_value("branch"), "main")
