@@ -1,0 +1,10 @@
+{# Bir sayfa kart + sonraki sayfa varsa "Daha fazla göster" (kendini sonraki kartlarla değiştirir). #}
+{% for product in products %}
+  {% include "partials/_product_card.html" %}
+{% endfor %}
+{% if next_page_query %}
+  <div class="col-span-full flex justify-center pt-4">
+    <a href="?{{ next_page_query }}" hx-get="?{{ next_page_query }}" hx-target="closest div" hx-swap="outerHTML"
+       class="btn-outline min-w-60">Daha fazla göster</a>
+  </div>
+{% endif %}

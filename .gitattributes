@@ -1,0 +1,4 @@
+# Compiled Tailwind output is compared byte-for-byte in CI (stale-CSS check),
+# so keep it LF on every platform.
+static/css/app.css text eol=lf
+static/vendor/*.js -text

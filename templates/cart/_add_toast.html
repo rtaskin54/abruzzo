@@ -1,0 +1,23 @@
+{% load thumbnail %}
+{% comment %}
+  Sepete ekleme bildirimi (#36). cart:add'in HTMX yanıtı; ürün detayındaki #toast'a yazılır.
+  ~3,5 sn sonra kaybolur. Başarıda başlıktaki #cart-count da out-of-band güncellenir.
+{% endcomment %}
+<div x-data="{ show: true }" x-init="setTimeout(() => show = false, 3500)" x-show="show"
+     x-transition.opacity.duration.300ms class="page">
+  <div class="flex items-center gap-3 bg-ink p-3 text-bg shadow-lg" role="{% if error %}alert{% else %}status{% endif %}">
+    {% if error %}
+      <p class="flex-1 text-sm">{{ error }}</p>
+    {% else %}
+      {% with image=variant.product.primary_image %}
+        {% if image %}<img src="{{ image|thumbnail_url:'card' }}" alt="" width="40" height="60" class="aspect-[2/3] w-10 shrink-0 object-cover">{% endif %}
+      {% endwith %}
+      <p class="flex-1 text-sm">Sepete eklendi{% if size_label %} · Beden {{ size_label }}{% endif %}</p>
+      <a href="{% url 'cart:detail' %}" class="shrink-0 border border-bg px-3 py-2 label hover:bg-bg hover:text-ink">Sepete git</a>
+    {% endif %}
+    <button type="button" class="-mr-1 shrink-0 p-1" aria-label="Kapat" @click="show = false">
+      <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+</div>
+{% if not error %}{% include "cart/_cart_count.html" with oob=True %}{% endif %}

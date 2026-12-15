@@ -1,0 +1,17 @@
+{% comment %}
+  Merkezi favori kalbi. Kullanım:
+    {% include "partials/_fav_heart.html" with product_id=product.id %}
+  İsteğe bağlı: extra_class="..." (konum için, ör. "absolute right-2 top-2").
+  Durum ve kayıt static/js/app.js'teki $store.fav'dadır (misafir localStorage, üye sunucu).
+{% endcomment %}
+<button type="button" x-data
+        class="flex size-9 items-center justify-center rounded-full bg-bg/85 text-ink backdrop-blur {{ extra_class }}"
+        @click.prevent.stop="$store.fav.toggle({{ product_id }})"
+        :aria-pressed="$store.fav.has({{ product_id }}).toString()"
+        :aria-label="$store.fav.has({{ product_id }}) ? 'Favorilerden çıkar' : 'Favorilere ekle'"
+        aria-pressed="false" aria-label="Favorilere ekle">
+  <svg class="size-[18px]" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"
+       :class="$store.fav.has({{ product_id }}) ? 'fill-accent text-accent' : 'fill-none'" fill="none">
+    <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/>
+  </svg>
+</button>

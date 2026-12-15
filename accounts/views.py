@@ -9,23 +9,40 @@ from .forms import AddressForm, RegistrationForm
 from .models import Address
 
 
+def _safe_next(request):
+    """``next`` from POST or the query string, only if it stays on this site."""
+    next_url = request.POST.get("next") or request.GET.get("next")
+    if next_url and url_has_allowed_host_and_scheme(
+        next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        return next_url
+    return None
+
+
 def register(request):
+    next_url = _safe_next(request)
     if request.user.is_authenticated:
-        return redirect("accounts:dashboard")
+        return redirect(next_url or "accounts:dashboard")
     if request.method == "POST":
         form = RegistrationForm(request.POST)
         if form.is_valid():
             user = form.save()
             login(request, user, backend="django.contrib.auth.backends.ModelBackend")
-            return redirect("accounts:dashboard")
+            return redirect(next_url or "accounts:dashboard")
     else:
         form = RegistrationForm()
-    return render(request, "accounts/register.html", {"form": form})
+    return render(request, "accounts/register.html", {"form": form, "next": next_url})
 
 
 @login_required
 def dashboard(request):
-    return render(request, "accounts/dashboard.html")
+    """Hesabım: son 3 sipariş ve varsayılan adres (yalnızca kullanıcının kendi kayıtları)."""
+    recent_orders = request.user.orders.prefetch_related("items")[:3]
+    default_address = request.user.addresses.first()  # ordering: -is_default
+    return render(request, "accounts/dashboard.html", {
+        "recent_orders": recent_orders,
+        "default_address": default_address,
+    })
 
 
 @login_required
@@ -36,11 +53,7 @@ def address_list(request):
 
 @login_required
 def address_create(request):
-    next_url = request.GET.get("next")
-    if next_url and not url_has_allowed_host_and_scheme(
-        next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
-    ):
-        next_url = None
+    next_url = _safe_next(request)
     if request.method == "POST":
         form = AddressForm(request.POST)
         if form.is_valid():

@@ -43,3 +43,28 @@ class VariantTests(TestCase):
     def test_available_sizes(self):
         ProductVariant.objects.create(product=self.product, size=self.size, stock=1)
         self.assertEqual(list(self.product.available_sizes), [self.size])
+
+    def test_size_label_is_the_size_name_except_for_standard_sizes(self):
+        sized = ProductVariant.objects.create(product=self.product, size=self.size, stock=1)
+        std = ProductVariant.objects.create(
+            product=self.product, size=Size.objects.create(name="STD"), stock=1)
+        no_size = ProductVariant.objects.create(product=self.product, stock=1)
+        self.assertEqual(sized.size_label, "M")
+        self.assertEqual(std.size_label, "")
+        self.assertEqual(no_size.size_label, "")
+
+    def test_selectable_variants_are_active_and_in_size_order(self):
+        ProductVariant.objects.create(product=self.product, size=Size.objects.create(name="L"), stock=1)
+        ProductVariant.objects.create(product=self.product, size=self.size, stock=0)
+        ProductVariant.objects.create(
+            product=self.product, size=Size.objects.create(name="S"), stock=1, is_active=False)
+        self.assertEqual(
+            [v.size.name for v in self.product.selectable_variants], ["M", "L"])
+        self.assertTrue(self.product.has_sizes)
+        self.assertFalse(self.product.sold_out)
+
+    def test_single_variant_product_has_no_sizes(self):
+        ProductVariant.objects.create(
+            product=self.product, size=Size.objects.create(name="STD"), stock=0)
+        self.assertFalse(self.product.has_sizes)
+        self.assertTrue(self.product.sold_out)

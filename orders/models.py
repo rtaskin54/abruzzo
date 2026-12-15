@@ -25,6 +25,7 @@ class Order(models.Model):
     class PaymentMethod(models.TextChoices):
         HAVALE = "havale", "Havale / EFT"
         KAPIDA = "kapida", "Kapıda Ödeme"
+        KART = "kart", "Kart"
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -55,6 +56,15 @@ class Order(models.Model):
     city = models.CharField("İl", max_length=100)
     postal_code = models.CharField("Posta kodu", max_length=20, blank=True)
     note = models.TextField("Sipariş notu", blank=True)
+    # --- kart ödemesi (iyzico Checkout Form) ---
+    # Token 36 karakterlik UUID, ödeme kimliği ~8 hane: 64 Postgres'te bol bol yeter.
+    iyzico_token = models.CharField("iyzico token", max_length=64, blank=True, db_index=True)
+    iyzico_payment_id = models.CharField("iyzico ödeme kimliği", max_length=64, blank=True)
+    paid_at = models.DateTimeField("Ödeme zamanı", null=True, blank=True)
+    # Tembel temizliğin bu siparişi son sorguladığı an. Sonuçlanmayan sipariş sıranın
+    # sonuna geçer, yenilerin önünü tıkamaz (services.release_abandoned_card_orders).
+    payment_checked_at = models.DateTimeField(
+        "Ödeme son kontrol", null=True, blank=True, editable=False)
     created_at = models.DateTimeField("Oluşturulma", auto_now_add=True)
     updated_at = models.DateTimeField("Güncelleme", auto_now=True)
 
@@ -65,6 +75,22 @@ class Order(models.Model):
 
     def __str__(self):
         return self.order_number
+
+    @property
+    def payment_policy(self):
+        # payment_methods bu modülü içe aktarır; döngüyü kırmak için geç içe aktarma.
+        from .payment_methods import policy_for
+        return policy_for(self.payment_method)
+
+    @property
+    def awaiting_online_payment(self):
+        """Kart ödemesinin sonucu henüz gelmedi (PENDING + çevrimiçi yöntem)."""
+        return self.status == self.Status.PENDING and self.payment_policy.pays_online
+
+    @property
+    def awaiting_bank_transfer(self):
+        """Havale bekleniyor: Alıcı'ya banka bilgisi gösterilir."""
+        return self.status == self.Status.PENDING and self.payment_policy.pays_by_bank_transfer
 
     def save(self, *args, **kwargs):
         if self.order_number:

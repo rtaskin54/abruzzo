@@ -50,3 +50,14 @@ Thumbs.db
 
 # Geçici deploy-check / test DB artıkları
 /_deploytest.sqlite3
+
+# Agent skill symlinks (machine-specific absolute paths; real files live in .agents/)
+/.claude/skills/
+/.grok/
+/.hermes/
+
+# prepare_demo_catalog için geçici derleme DB'si (#33)
+/_demo_build.sqlite3
+
+# Playwright webServer DB (#42)
+/e2e.sqlite3

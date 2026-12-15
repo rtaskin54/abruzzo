@@ -1,0 +1,27 @@
+{% comment %}
+  Liste kontrolleri (#22, #35): yalnızca fiyat aralığı + üç sıralama. Düz GET formu;
+  sıralama değişince form kendini gönderir, fiyat "Uygula" ile.
+{% endcomment %}
+<form method="get" class="mb-8 flex flex-wrap items-end gap-3 border-b border-line pb-6">
+  <div class="w-full sm:w-48">
+    <label for="sirala">Sırala</label>
+    <select id="sirala" name="sirala" onchange="this.form.submit()">
+      {% for key, option in sort_options.items %}
+        <option value="{{ key }}"{% if key == sort %} selected{% endif %}>{{ option.1 }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <fieldset class="flex flex-1 items-end gap-2">
+    <legend class="mb-1 text-[13px] text-ink-2">Fiyat (TL)</legend>
+    <div class="w-28">
+      <label for="min_fiyat" class="sr-only">En az</label>
+      <input id="min_fiyat" type="number" name="min_fiyat" min="0" step="1" inputmode="numeric" value="{{ price_min }}" placeholder="En az">
+    </div>
+    <span class="pb-3 text-muted">–</span>
+    <div class="w-28">
+      <label for="max_fiyat" class="sr-only">En çok</label>
+      <input id="max_fiyat" type="number" name="max_fiyat" min="0" step="1" inputmode="numeric" value="{{ price_max }}" placeholder="En çok">
+    </div>
+    <button type="submit" class="btn-outline">Uygula</button>
+  </fieldset>
+</form>

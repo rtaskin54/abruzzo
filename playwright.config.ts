@@ -1,48 +1,55 @@
 import { defineConfig, devices } from '@playwright/test';
 
 /**
- * Playwright E2E config for the ABRUZZO Django site.
- * The Django dev server is launched automatically before the tests run.
+ * Playwright E2E config: one core-flow spec (#42) on a desktop and a mobile viewport.
  *
- * The Python interpreter is configurable via PW_PYTHON so the same config works
- * on Windows (default venv path) and in CI/Linux (set PW_PYTHON=python).
+ * The Django dev server is started by `webServer` against its own SQLite DB
+ * (e2e.sqlite3, gitignored): migrate + seed_if_empty (demo catalog fixture) and then
+ * runserver. So local runs never touch a dev DB and CI needs no separate seed step.
+ *
+ * PW_PYTHON picks the interpreter (CI/Linux sets PW_PYTHON=python). Windows cmd.exe
+ * mis-parses forward slashes at the command position, so the default uses backslashes.
  */
-// Windows cmd.exe mis-parses forward slashes at the command position
-// ("'venv' is not recognized"), so the default uses backslashes. CI/Linux
-// overrides this with PW_PYTHON=python.
-const pythonBin = process.env.PW_PYTHON || 'venv\\Scripts\\python.exe';
+const python = process.env.PW_PYTHON || 'venv\\Scripts\\python.exe';
+const port = 8001;
 
 export default defineConfig({
   testDir: './tests',
-  // Visual baselines are platform-specific (only *-win32.png exist), so skip
-  // visual regression in CI (Linux); it still runs locally on Windows.
-  testIgnore: process.env.CI ? '**/visual.spec.ts' : undefined,
-  fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  // CI runners are small (2 cores); 3 browsers in parallel OOMs, so cap to 1.
-  workers: process.env.CI ? 1 : undefined,
+  // The dev server is single-process and the flow is heavy; run one test at a time.
+  workers: 1,
   reporter: [['list'], ['html', { open: 'never' }]],
 
   use: {
-    baseURL: 'http://127.0.0.1:8001',
+    baseURL: `http://127.0.0.1:${port}`,
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
   },
 
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
-    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+    { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
+    { name: 'mobile', use: { ...devices['Pixel 7'] } },
   ],
 
-  // Auto-start the Django dev server (uses the project's venv).
   webServer: {
-    command: `${pythonBin} manage.py runserver 127.0.0.1:8001 --noreload`,
-    url: 'http://127.0.0.1:8001/',
+    command: [
+      `${python} manage.py migrate --noinput`,
+      `${python} manage.py seed_if_empty`,
+      `${python} manage.py runserver 127.0.0.1:${port} --noreload`,
+    ].join(' && '),
+    url: `http://127.0.0.1:${port}/`,
     reuseExistingServer: !process.env.CI,
-    timeout: 60_000,
-    stdout: 'pipe',
-    stderr: 'pipe',
+    // First run migrates and loads the ~400-product fixture.
+    timeout: 180_000,
+    stdout: 'ignore', // console e-mail backend prints whole order e-mails
+    stderr: 'pipe', // request log + tracebacks
+    env: {
+      ...process.env,
+      DEBUG: 'True', // runserver serves /static; no SSL redirect
+      DATABASE_URL: 'sqlite:///e2e.sqlite3',
+      BASIC_AUTH_PASSWORD: '', // Demo's Basic Auth gate off
+      PYTHONUTF8: '1',
+    } as Record<string, string>,
   },
 });

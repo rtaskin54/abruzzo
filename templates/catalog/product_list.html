@@ -1,59 +1,20 @@
 {% extends "base.html" %}
-{% load catalog_extras %}
-{% block title %}{{ heading }} · Abruzzo{% endblock %}
-
+{% block title %}{{ heading }}{% endblock %}
 {% block content %}
-<div class="max-w-8xl mx-auto px-4 sm:px-6 lg:px-10 py-8 lg:py-12" x-data="{ filters: false }">
-  <nav class="label text-ink-soft mb-6 flex gap-2">
-    <a href="{% url 'core:home' %}" class="hover:text-ink transition">Ana Sayfa</a><span>/</span>
-    <span class="text-ink">{{ heading }}</span>
-  </nav>
-
-  <div class="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6 mb-8">
-    <div>
-      {% if current_category %}<div class="label text-clay mb-2">Kategori</div>{% endif %}
-      <h1 class="font-display text-4xl sm:text-5xl">{{ heading }}</h1>
-      <p class="text-ink-soft text-sm mt-2">{{ total_count }} ürün</p>
-      {% if current_category.description %}
-        <p class="text-ink-soft leading-relaxed mt-4 max-w-2xl">{{ current_category.description }}</p>
-      {% endif %}
-    </div>
-    <div class="flex items-center gap-3">
-      <button class="lg:hidden btn btn-outline py-2.5 px-5" @click="filters = true">Filtrele</button>
-      <div class="relative" x-data="{ open: false }" @click.outside="open = false">
-        <button @click="open = !open" class="btn btn-outline py-2.5 px-5 gap-2">
-          Sırala
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m6 9 6 6 6-6"/></svg>
-        </button>
-        <div x-show="open" x-cloak x-transition.opacity
-             class="absolute right-0 mt-2 bg-cream border border-line z-30 min-w-[230px] shadow-sm">
-          {% for key, opt in sort_options.items %}
-            <a href="{% querystring sirala=key sayfa=1 %}"
-               class="block px-4 py-3 text-sm hover:bg-paper transition {% if sort == key %}text-clay{% endif %}">{{ opt.1 }}</a>
-          {% endfor %}
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="grid lg:grid-cols-[250px_1fr] gap-8 lg:gap-12">
-    <aside class="hidden lg:block">{% include "catalog/_filters.html" %}</aside>
-    <div>{% include "catalog/_product_grid.html" %}</div>
-  </div>
-
-  {# mobile filter drawer #}
-  <div x-cloak x-show="filters" class="fixed inset-0 z-[80] lg:hidden">
-    <div class="overlay absolute inset-0 bg-ink/40" @click="filters = false" x-show="filters" x-transition.opacity></div>
-    <div class="panel absolute left-0 top-0 h-full w-[85%] max-w-sm bg-cream p-7 overflow-y-auto"
-         x-show="filters" x-transition:enter-start="-translate-x-full" x-transition:leave-end="-translate-x-full">
-      <div class="flex items-center justify-between mb-6">
-        <span class="label">Filtrele</span>
-        <button @click="filters = false" aria-label="Kapat">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M6 6l12 12M18 6 6 18"/></svg>
-        </button>
-      </div>
-      {% include "catalog/_filters.html" %}
-    </div>
-  </div>
+{% comment %}
+  Tek liste bileşeni (#35): kategori, Tüm Ürünler, "Yeni" ve arama.
+  show_controls: fiyat + sıralama formu (arama ve "Yeni"de yok).
+{% endcomment %}
+<div class="page pb-16">
+  {% include "partials/_page_title.html" with title=heading eyebrow=total_count|stringformat:"d"|add:" ürün" %}
+  {% if is_search %}
+    <form action="{% url 'catalog:search' %}" method="get" role="search" class="mb-8 max-w-md">
+      <label for="q" class="sr-only">Ara</label>
+      <input id="q" type="search" name="q" value="{{ query }}" placeholder="Ürün ara">
+    </form>
+  {% elif show_controls %}
+    {% include "catalog/_listing_controls.html" %}
+  {% endif %}
+  {% include "catalog/_product_grid.html" %}
 </div>
 {% endblock %}

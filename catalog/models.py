@@ -1,7 +1,10 @@
 from django.conf import settings
 from django.db import models
 from django.urls import reverse
+from django.utils.functional import cached_property
 from django.utils.text import slugify
+
+from .sizes import is_standard_size, sort_variants_by_size
 
 # Map Turkish-specific characters to ASCII so slugify produces clean URLs
 # (Django's slugify would otherwise drop ı, ş, ğ, ç, ö, ü).
@@ -144,6 +147,20 @@ class Product(models.Model):
     def in_stock(self):
         return self.variants.filter(is_active=True, stock__gt=0).exists()
 
+    @cached_property
+    def selectable_variants(self):
+        """Aktif varyantlar, beden kutularının sırasıyla (prefetch'li variants__size'dan)."""
+        return sort_variants_by_size(v for v in self.variants.all() if v.is_active)
+
+    @property
+    def has_sizes(self):
+        # Bedensiz Ürün = tek varyant (bedeni yok ya da "Standart"): beden bölümü yok.
+        return len(self.selectable_variants) > 1
+
+    @property
+    def sold_out(self):
+        return not any(v.in_stock for v in self.selectable_variants)
+
     @property
     def available_sizes(self):
         return Size.objects.filter(
@@ -229,6 +246,13 @@ class ProductVariant(models.Model):
     @property
     def in_stock(self):
         return self.is_active and self.stock > 0
+
+    @property
+    def size_label(self):
+        """Gösterilecek beden adı; bedensiz ya da "Standart" varyantta boş."""
+        if not self.size_id or is_standard_size(self.size.name):
+            return ""
+        return self.size.name
 
 
 class ProductImage(models.Model):

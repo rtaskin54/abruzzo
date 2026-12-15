@@ -1,111 +1,37 @@
 {% extends "base.html" %}
 {% load static %}
-{% block title %}Abruzzo · Zamansız Kadın Giyim{% endblock %}
-
+{% block title %}Abruzzo · Kadın Giyim{% endblock %}
+{% block title_suffix %}{% endblock %}
+{% block head %}
+  <link rel="preload" as="image" href="{% static 'img/kapak.webp' %}" fetchpriority="high">
+{% endblock %}
 {% block content %}
-
-{# ---------- Hero ---------- #}
-<section class="relative overflow-hidden border-b border-line">
-  <div class="max-w-8xl mx-auto px-4 sm:px-6 lg:px-10 grid lg:grid-cols-12 gap-10 items-center min-h-[78vh] py-14 lg:py-20">
-    <div class="lg:col-span-7 reveal" style="animation-delay:.05s">
-      <div class="label text-clay mb-6">Yeni Sezon · 2026</div>
-      <h1 class="font-display text-[15vw] leading-[0.92] sm:text-7xl lg:text-[5.4rem]">
-        Zamansız parçalar,<br><span class="italic">modern</span> siluetler.
-      </h1>
-      <p class="mt-8 max-w-md text-ink-soft text-lg leading-relaxed">
-        Abruzzo koleksiyonu; sade çizgileri, zarif dokuları ve özenli kesimleriyle gardırobunuzun değişmeyenleri.
-      </p>
-      <div class="mt-10 flex flex-wrap gap-3">
-        <a href="{% url 'catalog:product_list' %}" class="btn btn-dark">Koleksiyonu Keşfet</a>
-        <a href="#yeni" class="btn btn-outline">Yeni Gelenler</a>
-      </div>
-    </div>
-    <div class="lg:col-span-5 reveal" style="animation-delay:.2s">
-      <div class="relative aspect-[4/5] bg-clay overflow-hidden">
-        <span class="absolute -right-8 -top-6 font-display text-cream/15 text-[12rem] leading-none select-none pointer-events-none">A</span>
-        {% if hero_image %}
-          <img src="{{ hero_image.url }}" alt="Abruzzo öne çıkan parça"
-               class="absolute inset-6 w-[calc(100%-3rem)] h-[calc(100%-3rem)] object-cover">
-        {% endif %}
-        <div class="absolute bottom-6 left-6 text-cream">
-          <div class="label text-cream/70">Öne Çıkan</div>
-          <div class="font-display text-2xl mt-1">Atelier Edit</div>
-        </div>
-      </div>
-    </div>
+{% comment %}
+  Ana sayfa (#34). Kategori şeridi başlıkta (base). Sırasıyla: kapak, "Yeni" şeridi.
+  Kapak (#23): elle kırpılmış sabit 4:5 dosya, static/img/kapak.webp (1200×1500).
+  Mobilde görselin üstünde metin + beyaz buton; masaüstünde iki sütun, görsel sağda.
+  İndirim ve newsletter öğesi yok (#27).
+{% endcomment %}
+<section class="relative lg:page lg:grid lg:grid-cols-2 lg:items-center lg:gap-12 lg:py-12">
+  <div class="relative aspect-[4/5] overflow-hidden bg-surface lg:order-2">
+    <img src="{% static 'img/kapak.webp' %}" alt="Abruzzo kadın giyim" width="1200" height="1500"
+         fetchpriority="high" class="size-full object-cover">
+    <div class="absolute inset-0 bg-gradient-to-t from-ink/60 via-ink/0 to-ink/0 lg:hidden" aria-hidden="true"></div>
+  </div>
+  <div class="absolute inset-x-0 bottom-0 px-4 pb-8 text-white lg:static lg:order-1 lg:px-0 lg:pb-0 lg:text-ink">
+    <p class="label text-white/80 lg:text-ink-2">Yeni sezon</p>
+    <h1 class="mt-2 text-hero">Her güne sade parçalar</h1>
+    <p class="mt-3 max-w-sm text-white/85 lg:text-ink-2">Sweatshirt'ten trikoya, rahat ve özenli kadın giyimi.</p>
+    <a href="{% url 'catalog:product_list' %}"
+       class="mt-6 inline-flex min-h-12 items-center justify-center bg-white px-6 text-ink label hover:bg-bg lg:bg-ink lg:text-bg lg:hover:bg-black">Alışverişe başla</a>
   </div>
 </section>
 
-{# ---------- Categories ---------- #}
-{% if categories %}
-<section class="max-w-8xl mx-auto px-4 sm:px-6 lg:px-10 py-20">
-  <div class="flex items-end justify-between mb-10">
-    <div>
-      <div class="label text-clay mb-2">Koleksiyon</div>
-      <h2 class="font-display text-4xl sm:text-5xl">Kategoriler</h2>
-    </div>
-    <a href="{% url 'catalog:product_list' %}" class="label link-underline hidden sm:block">Tümünü Gör</a>
+<section class="page pt-12 pb-14 lg:pt-14" aria-labelledby="yeni-baslik">
+  <div class="mb-6 flex items-baseline justify-between">
+    <h2 id="yeni-baslik" class="text-h2">Yeni</h2>
+    <p class="label text-muted">En son eklenenler</p>
   </div>
-  <div class="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-5">
-    {% for item in categories %}
-    <a href="{{ item.category.get_absolute_url }}" class="group relative aspect-[4/5] bg-[#efece5] overflow-hidden">
-      {% if item.cover %}
-        <img src="{{ item.cover.url }}" alt="{{ item.category.name }}" class="w-full h-full object-cover transition duration-700 group-hover:scale-105">
-      {% endif %}
-      <div class="absolute inset-0 bg-gradient-to-t from-ink/60 via-ink/5 to-transparent"></div>
-      <div class="absolute bottom-0 left-0 p-5 text-cream">
-        <div class="font-display text-2xl">{{ item.category.name }}</div>
-        <div class="label text-cream/80 mt-1 flex items-center gap-2">Keşfet <span aria-hidden="true">→</span></div>
-      </div>
-    </a>
-    {% endfor %}
-  </div>
+  {% include "catalog/_product_grid.html" with products=new_products %}
 </section>
-{% endif %}
-
-{# ---------- Featured ---------- #}
-{% if featured_products %}
-<section class="border-y border-line bg-paper/50">
-  <div class="max-w-8xl mx-auto px-4 sm:px-6 lg:px-10 py-20">
-    <div class="flex items-end justify-between mb-12">
-      <div>
-        <div class="label text-clay mb-2">Seçkimiz</div>
-        <h2 class="font-display text-4xl sm:text-5xl">Öne Çıkanlar</h2>
-      </div>
-      <a href="{% url 'catalog:product_list' %}" class="label link-underline hidden sm:block">Tümü</a>
-    </div>
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-12">
-      {% for product in featured_products %}{% include "partials/_product_card.html" %}{% endfor %}
-    </div>
-  </div>
-</section>
-{% endif %}
-
-{# ---------- Editorial band ---------- #}
-<section class="bg-ink text-cream">
-  <div class="max-w-8xl mx-auto px-4 sm:px-6 lg:px-10 py-24 text-center">
-    <div class="label text-cream/50 mb-7">Abruzzo Felsefesi</div>
-    <p class="font-display text-3xl sm:text-5xl leading-[1.15] max-w-4xl mx-auto">
-      “Şıklık, sadeliğin en rafine hâlidir. Her parça kendi hikâyesini fısıldar.”
-    </p>
-    <a href="{% url 'core:about' %}" class="btn btn-light mt-12">Hikâyemiz</a>
-  </div>
-</section>
-
-{# ---------- New arrivals ---------- #}
-{% if newest_products %}
-<section id="yeni" class="max-w-8xl mx-auto px-4 sm:px-6 lg:px-10 py-20">
-  <div class="flex items-end justify-between mb-12">
-    <div>
-      <div class="label text-clay mb-2">Vitrin</div>
-      <h2 class="font-display text-4xl sm:text-5xl">Yeni Gelenler</h2>
-    </div>
-    <a href="{% url 'catalog:product_list' %}?sirala=yeni" class="label link-underline hidden sm:block">Tümü</a>
-  </div>
-  <div class="grid grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-12">
-    {% for product in newest_products %}{% include "partials/_product_card.html" %}{% endfor %}
-  </div>
-</section>
-{% endif %}
-
 {% endblock %}

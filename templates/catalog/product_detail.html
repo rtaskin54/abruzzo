@@ -1,234 +1,181 @@
 {% extends "base.html" %}
 {% load catalog_extras thumbnail %}
-{% block title %}{{ product.title }} · Abruzzo{% endblock %}
-{% block meta_description %}{{ product.description|striptags|truncatewords:25 }}{% endblock %}
-{% block og_title %}{{ product.title }} · Abruzzo{% endblock %}
-{% block og_description %}{{ product.description|striptags|truncatewords:25 }}{% endblock %}
-{% block og %}
-  {% if product.primary_image %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ product.primary_image.url }}">{% endif %}
-  <meta property="og:type" content="product">
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org/",
-    "@type": "Product",
-    "name": "{{ product.title|escapejs }}",
-    {% if product.primary_image %}"image": "{{ request.scheme }}://{{ request.get_host }}{{ product.primary_image.url }}",{% endif %}
-    "description": "{{ product.description|striptags|truncatewords:30|escapejs }}",
-    "brand": {"@type": "Brand", "name": "Abruzzo"},
-    "offers": {"@type": "Offer", "priceCurrency": "TRY", "price": "{{ product.base_price }}", "availability": "https://schema.org/{% if product.in_stock %}InStock{% else %}OutOfStock{% endif %}"}
-  }
-  </script>
-{% endblock %}
-
+{% block title %}{{ product.title }}{% endblock %}
+{% block meta_description %}{{ product.description|default:product.title|truncatechars:155 }}{% endblock %}
 {% block content %}
-<div class="max-w-8xl mx-auto px-4 sm:px-6 lg:px-10 py-8 lg:py-12">
-  <nav class="label text-ink-soft mb-8 flex gap-2 flex-wrap">
-    <a href="{% url 'core:home' %}" class="hover:text-ink transition">Ana Sayfa</a><span>/</span>
-    {% if product.category %}<a href="{{ product.category.get_absolute_url }}" class="hover:text-ink transition">{{ product.category.name }}</a><span>/</span>{% endif %}
-    <span class="text-ink">{{ product.title }}</span>
-  </nav>
+{% comment %}
+  Ürün detayı (#36, karar #19 A akışı). Galeri yatay kaydırmalı (scroll-snap), 2:3,
+  görseller R2'deki mevcut 'detail' / 'card' / 'card2x' varyantlarından. Beden kutuları
+  sayfada (sıra: catalog/sizes.py). Bedensiz Ürün'de beden bölümü yok, gizli alan tek
+  varyantı gönderir. "Sepete ekle" mobilde altta sabit. Ekleme HTMX ile: yanıt #toast'a
+  bildirim yazar ve başlıktaki #cart-count'u out-of-band günceller (cart/_add_toast.html).
+  Renk seçici, beden tablosu ve indirim öğesi YOK.
+{% endcomment %}
 
-  <div class="grid lg:grid-cols-2 gap-8 lg:gap-16"
-       x-data="pdp({
-         variants: [{% for v in variants %}{ id: {{ v.id }}, size: '{{ v.size.name }}', color: '{{ v.color.name }}', stock: {{ v.stock }} }{% if not forloop.last %},{% endif %}{% endfor %}],
-         colors: [{% for c in product.available_colors %}'{{ c.name }}'{% if not forloop.last %},{% endif %}{% endfor %}],
-         sizes: [{% for s in product.available_sizes %}'{{ s.name }}'{% if not forloop.last %},{% endif %}{% endfor %}]
-       })">
+{# Bildirim alanı: sepete ekleme yanıtı buraya yazılır #}
+<div id="toast" class="fixed inset-x-0 top-3 z-50" aria-live="polite"></div>
 
-    {# ---------- Gallery ---------- #}
-    <div x-data="{ active: 0 }" class="lg:sticky lg:top-24 self-start">
-      <div class="aspect-[3/4] bg-[#efece5] overflow-hidden mb-3">
-        {% for im in product.images.all %}
-          {% thumbnail im.image 'detail' as g %}
-          <img x-show="active === {{ forloop.counter0 }}" {% if not forloop.first %}x-cloak{% endif %}
-               src="{{ g.url }}" width="{{ g.width }}" height="{{ g.height }}" alt="{{ im.alt|default:product.title }}"
-               class="w-full h-full object-cover" {% if not forloop.first %}loading="lazy"{% endif %}>
-        {% empty %}
-          <div class="w-full h-full flex items-center justify-center label">Abruzzo</div>
-        {% endfor %}
-      </div>
-      {% if product.images.all|length > 1 %}
-      <div class="grid grid-cols-5 gap-2">
-        {% for im in product.images.all %}
-        <button @click="active = {{ forloop.counter0 }}"
-                aria-label="Görsel {{ forloop.counter }}"
-                class="aspect-[3/4] bg-[#efece5] overflow-hidden border transition"
-                :class="active === {{ forloop.counter0 }} ? 'border-ink' : 'border-transparent hover:border-line'">
-          <img src="{% thumbnail im.image 'thumb' %}" width="120" height="160" alt="" class="w-full h-full object-cover" loading="lazy">
-        </button>
-        {% endfor %}
-      </div>
-      {% endif %}
-    </div>
+<div class="page pt-0 lg:grid lg:grid-cols-2 lg:gap-12 lg:pt-8">
 
-    {# ---------- Info ---------- #}
-    <div>
-      {% if product.category %}<div class="label text-clay mb-3">{{ product.category.name }}</div>{% endif %}
-      <h1 class="font-display text-3xl sm:text-4xl lg:text-[2.9rem] leading-tight">{{ product.title }}</h1>
-      <div class="text-2xl mt-5">{{ product.base_price|tl }}</div>
-
-      {# colors #}
-      <template x-if="colors.length">
-        <div class="mt-8">
-          <div class="label mb-3">Renk <span class="text-ink-soft normal-case tracking-normal" x-text="color ? '· ' + color : ''"></span></div>
-          <div class="flex gap-3">
-            {% for c in product.available_colors %}
-            <button type="button" @click="color = '{{ c.name }}'" title="{{ c.name }}"
-                    class="w-9 h-9 rounded-full border border-line transition"
-                    :class="color === '{{ c.name }}' ? 'ring-2 ring-ink ring-offset-2' : ''"
-                    style="background: {{ c.hex|default:'#cccccc' }}"></button>
-            {% endfor %}
-          </div>
+  {# Galeri #}
+  <div class="relative -mx-4 lg:mx-0" x-data="{ i: 0, n: {{ images|length }} }">
+    <div x-ref="track" tabindex="0" aria-label="Ürün fotoğrafları"
+         class="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] focus-visible:outline-none"
+         @scroll.debounce.60ms="i = Math.round($el.scrollLeft / $el.clientWidth)">
+      {% for img in images %}
+        <div class="aspect-[2/3] w-full shrink-0 snap-center bg-surface">
+          <img src="{{ img.image|thumbnail_url:'detail' }}"
+               srcset="{{ img.image|thumbnail_url:'card' }} 400w, {{ img.image|thumbnail_url:'card2x' }} 800w, {{ img.image|thumbnail_url:'detail' }} 900w"
+               sizes="(min-width: 1024px) 600px, 100vw"
+               alt="{{ img.alt|default:product.title }}{% if images|length > 1 %} ({{ forloop.counter }}/{{ images|length }}){% endif %}"
+               width="900" height="1350" class="size-full object-cover"
+               {% if forloop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %}>
         </div>
-      </template>
-
-      {# sizes #}
-      <template x-if="sizes.length">
-        <div class="mt-8">
-          <div class="flex items-center justify-between mb-3">
-            <div class="label">Beden <span class="text-ink-soft normal-case tracking-normal" x-text="size ? '· ' + size : ''"></span></div>
-            <button type="button" @click="$dispatch('open-sizeguide')" class="label link-underline text-ink-soft hover:text-clay">Beden Tablosu</button>
-          </div>
-          <div class="flex flex-wrap gap-2">
-            {% for s in product.available_sizes %}
-            <button type="button" @click="size = '{{ s.name }}'"
-                    :disabled="sizeStock('{{ s.name }}') === 0"
-                    :class="size === '{{ s.name }}' ? 'border-ink bg-ink text-cream' : 'border-line hover:border-ink'"
-                    class="min-w-[48px] px-3 py-2.5 border text-sm transition disabled:opacity-30 disabled:line-through disabled:cursor-not-allowed">{{ s.name }}</button>
-            {% endfor %}
-          </div>
-        </div>
-      </template>
-
-      {# add to cart #}
-      <form class="mt-9" hx-post="{% url 'cart:add' %}" hx-target="#cart-contents" hx-swap="outerHTML">
-        <input type="hidden" name="variant_id" :value="current ? current.id : ''">
-        <button type="submit" class="btn btn-dark w-full py-4" :disabled="!canAdd" x-text="buttonLabel()">Sepete Ekle</button>
-      </form>
-
-      <div class="flex items-center gap-6 mt-5 text-sm">
-        <button type="button" class="flex items-center gap-2 link-underline text-ink-soft hover:text-clay transition"
-                :class="$store.fav.has({{ product.id }}) ? 'text-clay' : ''"
-                @click="$store.fav.toggle({{ product.id }})">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M12 20s-7-4.3-9.2-8.4C1.2 8.4 2.6 5 6 5c2 0 3.2 1.3 4 2.5C10.8 6.3 12 5 14 5c3.4 0 4.8 3.4 3.2 6.6C19 15.7 12 20 12 20Z"/></svg>
-          Favorilere Ekle
-        </button>
-      </div>
-
-      {# accordions #}
-      <div class="mt-10 border-t border-line">
-        {% if product.description %}
-        <details class="accordion border-b border-line py-5" open>
-          <summary class="flex justify-between items-center label">Ürün Detayı <span class="acc-icon text-xl leading-none font-light">+</span></summary>
-          <div class="mt-4 text-sm text-ink-soft leading-relaxed">{{ product.description|linebreaks }}</div>
-        </details>
-        {% endif %}
-        {% if product.attributes.all %}
-        <details class="accordion border-b border-line py-5">
-          <summary class="flex justify-between items-center label">Ürün Özellikleri <span class="acc-icon text-xl leading-none font-light">+</span></summary>
-          <div class="mt-4">
-            <table class="w-full text-sm">
-              <tbody>
-                {% for a in product.attributes.all %}
-                <tr class="border-b border-line/60 last:border-0">
-                  <td class="py-2.5 pr-4 text-ink-soft whitespace-nowrap align-top w-2/5">{{ a.name }}</td>
-                  <td class="py-2.5 text-ink">{{ a.value }}</td>
-                </tr>
-                {% endfor %}
-              </tbody>
-            </table>
-            {% if product.care_info %}<p class="mt-4 text-sm text-ink-soft leading-relaxed">{{ product.care_info }}</p>{% endif %}
-          </div>
-        </details>
-        {% elif product.material %}
-        <details class="accordion border-b border-line py-5">
-          <summary class="flex justify-between items-center label">Materyal &amp; Bakım <span class="acc-icon text-xl leading-none font-light">+</span></summary>
-          <div class="mt-4 text-sm text-ink-soft leading-relaxed space-y-2">
-            <p><span class="text-ink">Materyal:</span> {{ product.material }}</p>
-            {% if product.care_info %}<p>{{ product.care_info }}</p>{% endif %}
-          </div>
-        </details>
-        {% endif %}
-        <details class="accordion border-b border-line py-5">
-          <summary class="flex justify-between items-center label">İade &amp; Teslimat <span class="acc-icon text-xl leading-none font-light">+</span></summary>
-          <div class="mt-4 text-sm text-ink-soft leading-relaxed space-y-2">
-            <p>1.000 ₺ ve üzeri siparişlerde kargo ücretsizdir. Siparişler 1–3 iş günü içinde kargolanır.</p>
-            <p>14 gün içinde koşulsuz iade hakkınız bulunur.</p>
-          </div>
-        </details>
-      </div>
+      {% empty %}
+        <div class="aspect-[2/3] w-full bg-surface"></div>
+      {% endfor %}
     </div>
+    {% if images|length > 1 %}
+      <p class="absolute bottom-3 right-3 bg-bg/85 px-2 py-0.5 text-xs tabular-nums backdrop-blur" aria-hidden="true">
+        <span x-text="(i + 1) + ' / ' + n">1 / {{ images|length }}</span>
+      </p>
+      <button type="button" class="absolute left-3 top-1/2 hidden size-9 -translate-y-1/2 items-center justify-center rounded-full bg-bg/85 lg:flex"
+              aria-label="Önceki fotoğraf" @click="$refs.track.scrollBy({ left: -$refs.track.clientWidth, behavior: 'smooth' })">
+        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+      </button>
+      <button type="button" class="absolute right-3 top-1/2 hidden size-9 -translate-y-1/2 items-center justify-center rounded-full bg-bg/85 lg:flex"
+              aria-label="Sonraki fotoğraf" @click="$refs.track.scrollBy({ left: $refs.track.clientWidth, behavior: 'smooth' })">
+        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+      </button>
+    {% endif %}
+    {% include "partials/_fav_heart.html" with product_id=product.id extra_class="absolute right-3 top-3" %}
   </div>
 
-  {# ---------- Related ---------- #}
-  {% if related_products %}
-  <section class="mt-24">
-    <h2 class="font-display text-3xl sm:text-4xl mb-10">Benzer Ürünler</h2>
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-12">
-      {% for product in related_products %}{% include "partials/_product_card.html" %}{% endfor %}
-    </div>
-  </section>
-  {% endif %}
+  {# Bilgiler #}
+  <div class="pt-5 lg:pt-0">
+    {% if product.category %}
+      <a href="{{ product.category.get_absolute_url }}" class="text-muted label hover:text-ink">{{ product.category.name }}</a>
+    {% endif %}
+    <h1 class="mt-1 text-h3 lg:text-h2">{{ product.title }}</h1>
+    <p class="mt-2 text-lg font-medium">{{ product.base_price|tl }}</p>
 
-  {# ---------- Size guide modal ---------- #}
-  <div x-data="{ open: false }" @open-sizeguide.window="open = true" x-show="open" x-cloak
-       class="fixed inset-0 z-[90] flex items-center justify-center p-4">
-    <div class="absolute inset-0 bg-ink/50" @click="open = false" x-show="open" x-transition.opacity></div>
-    <div class="relative bg-cream max-w-lg w-full p-8" x-show="open"
-         x-transition:enter-start="opacity-0 translate-y-3">
-      <div class="flex justify-between items-center mb-6">
-        <h3 class="font-display text-2xl">Beden Tablosu</h3>
-        <button @click="open = false" aria-label="Kapat">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M6 6l12 12M18 6 6 18"/></svg>
-        </button>
-      </div>
-      <table class="w-full text-sm border-collapse">
-        <thead>
-          <tr class="border-b border-ink text-left label">
-            <th class="py-2 pr-3">Beden</th><th class="py-2 px-3">Göğüs</th><th class="py-2 px-3">Bel</th><th class="py-2 pl-3">Kalça</th>
-          </tr>
-        </thead>
-        <tbody class="text-ink-soft">
-          <tr class="border-b border-line"><td class="py-2.5 pr-3">XS / 34</td><td class="px-3">82</td><td class="px-3">64</td><td class="pl-3">90</td></tr>
-          <tr class="border-b border-line"><td class="py-2.5 pr-3">S / 36</td><td class="px-3">86</td><td class="px-3">68</td><td class="pl-3">94</td></tr>
-          <tr class="border-b border-line"><td class="py-2.5 pr-3">M / 38</td><td class="px-3">90</td><td class="px-3">72</td><td class="pl-3">98</td></tr>
-          <tr class="border-b border-line"><td class="py-2.5 pr-3">L / 40</td><td class="px-3">94</td><td class="px-3">76</td><td class="pl-3">102</td></tr>
-          <tr class="border-b border-line"><td class="py-2.5 pr-3">XL / 42</td><td class="px-3">100</td><td class="px-3">82</td><td class="pl-3">108</td></tr>
-          <tr><td class="py-2.5 pr-3">XXL / 44</td><td class="px-3">106</td><td class="px-3">88</td><td class="pl-3">114</td></tr>
-        </tbody>
-      </table>
-      <p class="text-xs text-ink-soft mt-4">Ölçüler santimetre cinsindendir ve yaklaşıktır.</p>
+    {% if variants %}
+      <form action="{% url 'cart:add' %}" method="post" class="mt-6"
+            hx-post="{% url 'cart:add' %}" hx-target="#toast" hx-swap="innerHTML"
+            x-data="{ size: '', sizeName: '', warn: false, shake: false, needsSize: {{ has_sizes|yesno:'true,false' }} }"
+            @htmx:before-request="if (needsSize && !size) { $event.preventDefault(); warn = true; shake = true; setTimeout(() => shake = false, 450) }">
+        {% csrf_token %}
+        {% if has_sizes %}
+          <fieldset>
+            <legend class="flex w-full items-baseline justify-between">
+              <span class="label">Beden seç</span>
+              <span class="text-xs text-ink-2" x-cloak x-show="sizeName" x-text="'Seçili: ' + sizeName"></span>
+            </legend>
+            <div class="mt-3 flex flex-wrap gap-2" :class="shake && 'animate-shake'">
+              {% for v in variants %}
+                <label class="relative mb-0 text-ink">
+                  <input type="radio" name="variant_id" value="{{ v.id }}" class="peer sr-only"
+                         data-size="{{ v.size.name|default:'Standart' }}"
+                         @change="size = $el.value; sizeName = $el.dataset.size; warn = false"
+                         {% if not v.in_stock %}disabled{% endif %}>
+                  <span class="flex h-11 min-w-12 cursor-pointer items-center justify-center border border-line bg-white px-3 text-sm transition
+                               hover:border-ink peer-checked:border-ink peer-checked:bg-ink peer-checked:text-bg
+                               peer-focus-visible:outline peer-focus-visible:outline-1 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink
+                               peer-disabled:cursor-not-allowed peer-disabled:border-line peer-disabled:bg-transparent peer-disabled:text-muted peer-disabled:line-through">
+                    {{ v.size.name|default:"Standart" }}{% if not v.in_stock %}<span class="sr-only"> (tükendi)</span>{% endif %}
+                  </span>
+                  {% if v.in_stock and v.stock <= 2 %}
+                    <span class="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap bg-bg px-1 text-[10px] leading-none text-ink-2">Son {{ v.stock }}</span>
+                  {% endif %}
+                </label>
+              {% endfor %}
+            </div>
+            <p x-cloak x-show="warn" role="alert" class="mt-3 text-[13px] text-accent">Lütfen beden seçin</p>
+          </fieldset>
+        {% else %}
+          <input type="hidden" name="variant_id" value="{{ variants.0.id }}">
+        {% endif %}
+
+        {# Mobilde altta sabit çubuk, masaüstünde beden kutularının altında #}
+        <div class="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg/95 backdrop-blur lg:static lg:mt-6 lg:border-0 lg:bg-transparent lg:backdrop-blur-none">
+          <div class="page flex items-center gap-4 py-3 lg:px-0 lg:py-0">
+            <div class="min-w-0 flex-1 lg:hidden">
+              <p class="truncate text-xs text-ink-2">
+                {% if has_sizes %}<span x-text="sizeName ? 'Beden ' + sizeName : 'Beden seçilmedi'">Beden seçilmedi</span>{% else %}{{ product.title }}{% endif %}
+              </p>
+              <p class="text-sm font-medium">{{ product.base_price|tl }}</p>
+            </div>
+            {% if sold_out %}
+              <button type="button" class="btn flex-1 lg:w-full" disabled>Tükendi</button>
+            {% else %}
+              <button type="submit" class="btn flex-1 lg:w-full">Sepete ekle</button>
+            {% endif %}
+          </div>
+        </div>
+      </form>
+    {% else %}
+      <p class="mt-6 text-ink-2">Bu ürün şu anda satışta değil.</p>
+    {% endif %}
+
+    <ul class="mt-5 space-y-1.5 text-xs text-ink-2">
+      <li>{{ free_shipping_threshold|floatformat:"0g" }} TL üzeri ücretsiz kargo</li>
+      <li>14 gün içinde kolay iade</li>
+      <li>Kapıda ödeme seçeneği</li>
+    </ul>
+
+    {# Açılır bölümler #}
+    <div class="mt-8 divide-y divide-line border-y border-line">
+      {% if product.description %}
+        <details open class="group py-4">
+          <summary class="flex cursor-pointer list-none items-center justify-between label">
+            Ürün açıklaması
+            <svg class="size-4 transition group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <div class="mt-3 whitespace-pre-line text-ink-2">{{ product.description }}</div>
+        </details>
+      {% endif %}
+      {% if attributes %}
+        <details class="group py-4">
+          <summary class="flex cursor-pointer list-none items-center justify-between label">
+            Ürün özellikleri ({{ attributes|length }})
+            <svg class="size-4 transition group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <dl class="mt-3 divide-y divide-line text-[13px]">
+            {% for a in attributes %}
+              <div class="flex justify-between gap-4 py-2">
+                <dt class="text-muted">{{ a.name }}</dt>
+                <dd class="text-right text-ink">{{ a.value }}</dd>
+              </div>
+            {% endfor %}
+          </dl>
+        </details>
+      {% endif %}
+      <details class="group py-4">
+        <summary class="flex cursor-pointer list-none items-center justify-between label">
+          Kargo ve iade
+          <svg class="size-4 transition group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <div class="mt-3 space-y-2 text-ink-2">
+          <p>{{ free_shipping_threshold|floatformat:"0g" }} TL ve üzeri siparişlerde kargo ücretsizdir.</p>
+          <p>Ürünü teslim aldıktan sonra 14 gün içinde iade edebilirsiniz.</p>
+          <p><a href="{% url 'core:shipping' %}" class="underline">Kargo</a> · <a href="{% url 'core:returns' %}" class="underline">İade koşulları</a></p>
+        </div>
+      </details>
     </div>
   </div>
 </div>
-{% endblock %}
 
-{% block scripts %}
-<script>
-  function pdp(d) {
-    return {
-      variants: d.variants, colors: d.colors, sizes: d.sizes,
-      color: d.colors.length === 1 ? d.colors[0] : (d.colors.length ? null : ''),
-      size: d.sizes.length === 1 ? d.sizes[0] : (d.sizes.length ? null : ''),
-      get current() {
-        return this.variants.find(v =>
-          (this.colors.length ? v.color === this.color : true) &&
-          (this.sizes.length ? v.size === this.size : true)
-        ) || null;
-      },
-      get canAdd() { return !!(this.current && this.current.stock > 0); },
-      sizeStock(s) {
-        return this.variants
-          .filter(v => v.size === s && (this.colors.length && this.color ? v.color === this.color : true))
-          .reduce((sum, v) => sum + v.stock, 0);
-      },
-      buttonLabel() {
-        if (this.canAdd) return 'Sepete Ekle';
-        if (this.colors.length && !this.color) return 'Renk Seçin';
-        if (this.sizes.length && !this.size) return 'Beden Seçin';
-        return 'Tükendi';
-      },
-    };
-  }
-</script>
+{% if related_products %}
+  <section class="page mt-14" aria-labelledby="related-title">
+    <h2 id="related-title" class="text-h3">Bunlar da hoşunuza gidebilir</h2>
+    <div class="mt-5 grid grid-cols-2 gap-x-3 gap-y-8 lg:grid-cols-4 lg:gap-x-5">
+      {% for p in related_products %}
+        {% include "partials/_product_card.html" with product=p %}
+      {% endfor %}
+    </div>
+  </section>
+{% endif %}
+
+{# Mobilde sabit çubuk alt içeriği örtmesin #}
+<div class="h-20 lg:hidden" aria-hidden="true"></div>
 {% endblock %}

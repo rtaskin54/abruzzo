@@ -1,0 +1,28 @@
+[
+  {"model": "catalog.category", "pk": 15, "fields": {"name": "Üst Giyim", "slug": "ust-giyim", "parent": null, "description": "", "order": 10, "is_active": true}},
+  {"model": "catalog.category", "pk": 16, "fields": {"name": "Alt Giyim", "slug": "alt-giyim", "parent": null, "description": "", "order": 20, "is_active": true}},
+  {"model": "catalog.category", "pk": 3, "fields": {"name": "Tişört", "slug": "tisort", "parent": 15, "description": "Tişört metni", "order": 4, "is_active": true}},
+  {"model": "catalog.category", "pk": 9, "fields": {"name": "Sweatshirt", "slug": "sweatshirt", "parent": 15, "description": "Sweatshirt metni", "order": 1, "is_active": true}},
+  {"model": "catalog.category", "pk": 10, "fields": {"name": "Pantolon", "slug": "pantolon", "parent": 16, "description": "", "order": 1, "is_active": true}},
+  {"model": "catalog.category", "pk": 12, "fields": {"name": "Atlet & Büstiyer", "slug": "atlet-bustiyer", "parent": 15, "description": "", "order": 5, "is_active": true}},
+  {"model": "catalog.category", "pk": 7, "fields": {"name": "Bebek & Çocuk", "slug": "bebek-cocuk", "parent": null, "description": "", "order": 40, "is_active": true}},
+  {"model": "catalog.category", "pk": 14, "fields": {"name": "Diğer", "slug": "diger", "parent": null, "description": "", "order": 90, "is_active": true}},
+
+  {"model": "catalog.product", "pk": 1, "fields": {"title": "Ekru 2'li Set Pamuklu Bebek Tişört Kısa Kollu Rahat Kalıp 0-3 Yaş", "slug": "bebek-tisort", "category": 7, "base_price": "100.00", "is_active": true, "is_featured": true, "trendyol_id": "1001", "created_at": "2026-05-30T00:00:00Z", "updated_at": "2026-05-30T00:00:00Z"}},
+  {"model": "catalog.product", "pk": 2, "fields": {"title": "Genel Markalar Giyim Beyaz Kadın Hoodie Sweat byclasman", "slug": "byclasman-hoodie", "category": 9, "base_price": "100.00", "is_active": true, "trendyol_id": "1002", "created_at": "2026-05-30T00:00:00Z", "updated_at": "2026-05-30T00:00:00Z"}},
+  {"model": "catalog.product", "pk": 3, "fields": {"title": "Erkek 2 İplik Sweatshirt - Lacivert", "slug": "erkek-sweatshirt", "category": 9, "base_price": "100.00", "is_active": true, "trendyol_id": "1003", "created_at": "2026-05-30T00:00:00Z", "updated_at": "2026-05-30T00:00:00Z"}},
+  {"model": "catalog.product", "pk": 4, "fields": {"title": "Crop Kadın Bisiklet Yaka Sweatshirt - Bebek Mavisi", "slug": "crop-bebek-mavisi", "category": 7, "base_price": "100.00", "is_active": true, "trendyol_id": "1004", "created_at": "2026-05-30T00:00:00Z", "updated_at": "2026-05-30T00:00:00Z"}},
+  {"model": "catalog.product", "pk": 5, "fields": {"title": "unisex sütlükahve swaet", "slug": "unisex-sutlukahve", "category": 14, "base_price": "100.00", "is_active": true, "trendyol_id": "1005", "created_at": "2026-05-30T00:00:00Z", "updated_at": "2026-05-30T00:00:00Z"}},
+  {"model": "catalog.product", "pk": 6, "fields": {"title": "3'lü Set Bisiklet Yaka Slim Fit Basic Atlet Body Siyah Beyaz Bordo", "slug": "atlet-body", "category": 12, "base_price": "100.00", "is_active": true, "trendyol_id": "1006", "created_at": "2026-05-30T00:00:00Z", "updated_at": "2026-05-30T00:00:00Z"}},
+  {"model": "catalog.product", "pk": 7, "fields": {"title": "Ekru Bisiklet Yaka Kısa Kollu Çizgili Kadın Tişört Bluz Standart Fit Normal Kesim", "slug": "cizgili-tisort", "category": 3, "base_price": "100.00", "is_active": true, "trendyol_id": "1007", "created_at": "2026-05-30T00:00:00Z", "updated_at": "2026-05-30T00:00:00Z"}},
+  {"model": "catalog.product", "pk": 8, "fields": {"title": "KOZİA OUTDOORS Genç Kız Süveter Renkli Yumuşacık", "slug": "kozia-suveter", "category": 10, "base_price": "100.00", "is_active": true, "trendyol_id": "1008", "created_at": "2026-05-30T00:00:00Z", "updated_at": "2026-05-30T00:00:00Z"}},
+
+  {"model": "catalog.productimage", "pk": 71, "fields": {"product": 7, "image": "products/1007-g0.jpg", "alt": "eski", "order": 0}},
+  {"model": "catalog.productimage", "pk": 72, "fields": {"product": 7, "image": "products/1007-g1.jpg", "alt": "eski", "order": 1}},
+  {"model": "catalog.productimage", "pk": 73, "fields": {"product": 7, "image": "products/1007-g2.jpg", "alt": "eski", "order": 2}},
+  {"model": "catalog.productimage", "pk": 81, "fields": {"product": 8, "image": "products/1008-g0.jpg", "alt": "eski", "order": 0}},
+
+  {"model": "catalog.productattribute", "pk": 701, "fields": {"product": 7, "name": "Renk", "value": "Beyaz", "order": 0}},
+  {"model": "catalog.productattribute", "pk": 702, "fields": {"product": 7, "name": "Kutu Durumu", "value": "Kutu yok", "order": 1}},
+  {"model": "catalog.productattribute", "pk": 703, "fields": {"product": 7, "name": "Kumaş Tipi", "value": "Örme", "order": 2}}
+]

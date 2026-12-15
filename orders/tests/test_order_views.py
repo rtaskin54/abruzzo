@@ -37,6 +37,13 @@ class OrderViewTests(TestCase):
         self.assertContains(resp, self.order.order_number)
         self.assertContains(resp, "IBAN")
 
+    def test_confirmation_hides_bank_info_for_kapida(self):
+        Order.objects.filter(pk=self.order.pk).update(
+            payment_method=Order.PaymentMethod.KAPIDA, status=Order.Status.CONFIRMED)
+        self.client.force_login(self.user)
+        resp = self.client.get(reverse("orders:confirmation", args=[self.order.order_number]))
+        self.assertNotContains(resp, "IBAN")
+
     def test_confirmation_404_for_other_user(self):
         self.client.force_login(self.other)
         resp = self.client.get(reverse("orders:confirmation", args=[self.order.order_number]))
@@ -63,6 +70,13 @@ class OrderViewTests(TestCase):
         resp = self.client.get(reverse("orders:order_detail", args=[self.order.order_number]))
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, self.order.order_number)
+
+    def test_order_detail_shows_delivery_address(self):
+        self.client.force_login(self.user)
+        resp = self.client.get(reverse("orders:order_detail", args=[self.order.order_number]))
+        self.assertContains(resp, "Teslimat adresi")
+        self.assertContains(resp, "Cadde 1")
+        self.assertContains(resp, "Kadıköy")
 
     def test_order_detail_404_for_other_user(self):
         self.client.force_login(self.other)

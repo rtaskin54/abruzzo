@@ -1,0 +1,15 @@
+{% load catalog_extras %}
+{# Sipariş listesi satırı (Siparişlerim + Hesabım). Bağlam: order (items prefetch'li). #}
+<li>
+  <a href="{% url 'orders:order_detail' order.order_number %}" class="flex items-center justify-between gap-4 py-4 hover:bg-surface/60">
+    <div class="min-w-0">
+      <p class="font-medium">{{ order.order_number }}</p>
+      <p class="mt-0.5 text-xs text-muted">{{ order.created_at|date:"j F Y" }} · {{ order.items.all|length }} ürün</p>
+      <p class="mt-1.5"><span class="inline-block border border-line px-2 py-0.5 text-[10px] label{% if order.status == 'cancelled' %} text-muted{% endif %}">{{ order.get_status_display }}</span></p>
+    </div>
+    <div class="flex shrink-0 items-center gap-2">
+      <span class="font-medium">{{ order.total|tl }}</span>
+      <svg class="size-4 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+    </div>
+  </a>
+</li>
