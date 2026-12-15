@@ -2,6 +2,7 @@
 
 Configuration is read from a .env file via django-environ. See .env.example.
 """
+import sys
 from pathlib import Path
 
 import environ
@@ -115,6 +116,10 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
+
+# Test koşusu: PBKDF2 her kayıt/girişte saniyeler sürüyor (auth testleri 4-8 sn).
+if sys.argv[1:2] == ["test"]:
+    PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 
 # --- Authentication ---
 AUTHENTICATION_BACKENDS = [

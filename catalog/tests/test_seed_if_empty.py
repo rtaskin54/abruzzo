@@ -16,12 +16,12 @@ DEMO_FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "catalog_demo.
 class SeedIfEmptyTests(TestCase):
     def test_loads_when_catalog_empty(self):
         self.assertEqual(Product.objects.count(), 0)
-        call_command("seed_if_empty", fixture=TINY)
+        call_command("seed_if_empty", fixture=TINY, stdout=StringIO())
         self.assertTrue(Product.objects.filter(slug="seed-test-urun").exists())
 
     def test_skips_when_catalog_not_empty(self):
         Product.objects.create(title="Var Olan", base_price="50.00")
-        call_command("seed_if_empty", fixture=TINY)
+        call_command("seed_if_empty", fixture=TINY, stdout=StringIO())
         # tiny fixture YÜKLENMEMELİ
         self.assertFalse(Product.objects.filter(slug="seed-test-urun").exists())
         self.assertEqual(Product.objects.count(), 1)

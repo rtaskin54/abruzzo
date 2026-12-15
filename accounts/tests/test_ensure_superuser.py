@@ -1,3 +1,4 @@
+from io import StringIO
 from unittest import mock
 
 from django.contrib.auth import get_user_model
@@ -17,7 +18,7 @@ class EnsureSuperuserTests(TestCase):
     @mock.patch.dict("os.environ", ENV, clear=False)
     def test_creates_when_missing(self):
         self.assertFalse(User.objects.filter(username="admin").exists())
-        call_command("ensure_superuser")
+        call_command("ensure_superuser", stdout=StringIO(), stderr=StringIO())
         u = User.objects.get(username="admin")
         self.assertTrue(u.is_superuser and u.is_staff)
         self.assertTrue(u.check_password("s3cret-pass"))
@@ -25,10 +26,10 @@ class EnsureSuperuserTests(TestCase):
     @mock.patch.dict("os.environ", ENV, clear=False)
     def test_idempotent_when_exists(self):
         User.objects.create_superuser("admin", "admin@example.com", "s3cret-pass")
-        call_command("ensure_superuser")  # ikinci çağrı hata vermemeli
+        call_command("ensure_superuser", stdout=StringIO(), stderr=StringIO())  # ikinci çağrı hata vermemeli
         self.assertEqual(User.objects.filter(username="admin").count(), 1)
 
     @mock.patch.dict("os.environ", {}, clear=True)
     def test_skips_when_env_missing(self):
-        call_command("ensure_superuser")
+        call_command("ensure_superuser", stdout=StringIO(), stderr=StringIO())
         self.assertEqual(User.objects.count(), 0)
