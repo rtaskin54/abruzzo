@@ -4,6 +4,8 @@ services:
     runtime: python
     plan: free
     region: frankfurt          # Neon Postgres da Frankfurt'ta — DB'ye yakın
+    # Blueprint feat/yeni-demo dalında kuruldu ve dalı değiştirilemiyor; servis main'i izlesin.
+    branch: main
     # NOT: migrate/seed build'de DEĞİL — runtime'da (startCommand) çalışır.
     buildCommand: |
       pip install -r requirements.txt

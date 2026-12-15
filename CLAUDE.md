@@ -78,6 +78,7 @@ Locally this fills `media/`; the files are then synced to R2 with rclone. On pro
 ## Deployment (Render free + Neon Postgres + Cloudflare R2)
 
 Declarative `render.yaml` (committed; service `abruzzo-demo`, `region: frankfurt` to sit next to Neon). Config is **env-driven via django-environ** (`.env` locally, `.env.example` documents keys). Key behaviors:
+- **Which Blueprint and branch:** the live Blueprint is linked to `feat/yeni-demo` (Render can't change a Blueprint's branch) and reads `render.yaml` from there; the service deploys `main` via `branch: main`. A `render.yaml` change therefore reaches Render only once `feat/yeni-demo` is fast-forwarded to `main`. The old Blueprint linked to `main` has Auto Sync off.
 - **Database is Neon, not Render Postgres** (no `databases:` block). `DATABASE_URL` is `sync: false`, set in the Render dashboard to Neon's **direct (non-pooled)** connection string.
 - `healthCheckPath: /robots.txt`, because `/` returns 401 behind the Demo gate. Keep the health check on a gate-exempt path (`core/test_render_blueprint.py` guards this).
 - `STORAGES`: media switches to S3/R2 **only when `AWS_STORAGE_BUCKET_NAME` is set**; static uses WhiteNoise compressed manifest only when `DEBUG=False`. Unsigned public media requires `AWS_S3_CUSTOM_DOMAIN` (the `pub-*.r2.dev` domain) — without it, URLs point at the non-public S3 endpoint and 400.
