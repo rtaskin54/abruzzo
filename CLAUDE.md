@@ -15,10 +15,10 @@ venv/Scripts/python.exe manage.py <command>     # runserver, migrate, test, etc.
 
 There is also no `db.sqlite3` in a fresh checkout: `migrate` then `seed_if_empty` (loads the catalog fixture) to get a dev DB.
 
-**`DEBUG` defaults to `False`.** Without a `.env`, every `manage.py` command stops with `ImproperlyConfigured` because `SECRET_KEY` is required when `DEBUG=False`. Even with a key, the suite fails under `DEBUG=False` because the SSL redirect turns requests into 301s. Run commands with `DEBUG=True` (in `.env` or inline: `DEBUG=True venv/Scripts/python.exe manage.py test`), as CI does.
+**`DEBUG` defaults to `False`.** Without a `.env`, every `manage.py` command stops with `ImproperlyConfigured` because `SECRET_KEY` is required when `DEBUG=False`. Even with a key, the suite fails under `DEBUG=False` because the SSL redirect turns requests into 301s. Run commands with `DEBUG=True` (in `.env` or inline: `DEBUG=True PYTHONUTF8=1 venv/Scripts/python.exe manage.py test`), as CI does. `PYTHONUTF8=1` keeps Turkish output readable on Windows.
 
 - **Run dev server:** `venv/Scripts/python.exe manage.py runserver` (storefront at `/`, admin at `/admin/`)
-- **Django unit tests (all):** `venv/Scripts/python.exe manage.py test`
+- **Django unit tests (all):** `venv/Scripts/python.exe manage.py test` (SQLite locally; CI's `unit.yml` runs it on Postgres with `flake8` and `makemigrations --check`)
 - **Single test module/class/method:** `venv/Scripts/python.exe manage.py test orders.tests.test_services` (or `...test_services.CreateOrderTests.test_decrements_stock`)
 - **E2E (Playwright):** `npm test` — one core-flow spec (`tests/core-flow.spec.ts`: home → category → PDP → add to cart → login/register → Havale checkout → confirmation) on `desktop` and `mobile` (Chromium) projects, `workers: 1`. No visual snapshots.
 - **CSS (Tailwind v4 CLI):** `npm run css:build` (one-off) or `npm run css:watch` next to `runserver`. Source `assets/app.css` → output `static/css/app.css`, which is **committed**; rebuild and commit it after any template/class change, or CI's stale-CSS check fails.
@@ -44,7 +44,7 @@ There is also no `db.sqlite3` in a fresh checkout: `migrate` then `seed_if_empty
 
 **Favorites are dual-mode:** guests use `localStorage` (Alpine `$store.fav`); members use the `Favorite` DB table (server-rendered). On login, `init()` does a one-time merge of localStorage → server (`/favori/sync/`) then clears localStorage. Only active products can be favourited. The heart is one include (`partials/_fav_heart.html`) driven by the store in `static/js/app.js`; see Frontend conventions.
 
-**Orders:** `orders/services.py::create_order_from_cart` is the atomic core — `select_for_update` + `F()` stock decrement, raises `OutOfStockError` to roll back. Membership is required (no guest checkout). Per-method differences (initial status, Kapıda fee, online payment, note template `orders/_payment_note_<value>.html`) live in one map, `orders/payment_methods.py`: a new method needs a `PaymentMethod` value, a policy there and that template. Templates and views ask the order (`order.awaiting_online_payment`, `order.awaiting_bank_transfer`, `order.payment_policy`), never compare `payment_method` to a literal.
+**Orders:** `orders/services.py::create_order_from_cart` is the atomic core — `select_for_update` + `F()` stock decrement, raises `OutOfStockError` to roll back. Membership is required (no guest checkout). Per-method differences (initial status, Kapıda fee, online payment, note template `orders/_payment_note_<value>.html`) live in one map, `orders/payment_methods.py`: a new method needs a `PaymentMethod` value, a policy there and that template. Templates and views ask the order (`order.awaiting_online_payment`, `order.awaiting_bank_transfer`, `order.payment_policy`), never compare `payment_method` to a value (`orders/tests/test_payment_method_rule.py` fails on it).
 - **Status:** Havale and Kart start `PENDING` (stock reserved), Kapıda `CONFIRMED`. There is no separate "awaiting card" status: `PENDING` + `KART` is it (`services.awaiting_card_payment()`).
 - **Cancelling:** `cancel_order` cancels only `PENDING` orders and returns stock with `F()`, at most once. In admin, use the "Seçili siparişleri iptal et (stok iade edilir)" action or set the status to İptal (both go through `cancel_order`); the admin form refuses cancelling a non-`PENDING` order and reopening a cancelled one, because neither would move stock.
 - **Kart (iyzico Checkout Form, sandbox):** `orders/iyzico.py` is a thin `requests` client (no SDK): `initialize` / `retrieve`, HMAC-SHA256 response signatures. Checkout creates the `PENDING` order, then redirects to iyzico. iyzico's browser POSTs to `iyzico_callback` at `settings.IYZICO_CALLBACK_PATH` (CSRF-exempt, session-less, finds the order by token, always 303 to the result page). `settle_card_payment` / `apply_payment_result` treat the retrieve result as final: paid + fraud 1 → `CONFIRMED`; fraud review or unverifiable → stays `PENDING`; anything else → `cancel_order`.
@@ -88,7 +88,7 @@ Declarative `render.yaml` (committed; service `abruzzo-demo`, `region: frankfurt
 - **iyzico env:** `IYZICO_API_KEY`, `IYZICO_SECRET_KEY`, `IYZICO_BASE_URL` (empty → sandbox), and `IYZICO_SUBMERCHANT_KEY`: optional, only for marketplace accounts such as iyzico's public sandbox sample keys, which reject baskets without a `subMerchantKey` (error 5077). When set, every basket item carries it.
 - E-mail uses the console backend everywhere (the Demo sends no real mail).
 
-**SQLite → Postgres gotcha:** `varchar`/`max_length` limits are silently ignored by SQLite but enforced by Postgres. A field that fits locally can reject data on prod (already bit `Product.trendyol_url`, now `max_length=500`). When adding/seeding char fields, mind the real Postgres limit.
+**SQLite → Postgres gotcha:** SQLite ignores `max_length` and `FOR UPDATE`; Postgres enforces both (bit `Product.trendyol_url` and `create_order_from_cart`). Local runs use SQLite, so CI's Postgres job is the real check: read its result before calling DB work done.
 
 ## Frontend conventions
 
