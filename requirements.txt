@@ -8,7 +8,7 @@ easy-thumbnails>=2.8
 
 # --- Trendyol scraper (one-time bootstrap) ---
 requests>=2.33
-beautifulsoup4>=4.12
+beautifulsoup4>=4.15.0
 
 # --- Dev / lint (not needed at runtime) ---
 flake8>=7.0
