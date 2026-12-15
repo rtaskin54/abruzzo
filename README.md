@@ -41,8 +41,8 @@ Katalog repoya işlenmiş bir fixture'dan gelir: `catalog/fixtures/catalog_demo.
 Fixture, ham içe aktarmadan (`catalog/demo/kaynak_katalog.json`) idempotent
 `prepare_demo_catalog` komutuyla üretilir: Demo'ya ait olmayan ürünleri gizler, bilgi kartı
 görsellerini siler, 7 kategoriye eşler, elle gözden geçirilmiş `catalog/demo/ad_temizligi.csv`
-adlarını uygular ve gereksiz özellik satırlarını atar. Yeniden üretme adımları CLAUDE.md'de
-("Demo catalog").
+adlarını uygular ve gereksiz özellik satırlarını atar. Yeniden üretme adımları
+[docs/demo-katalog.md](docs/demo-katalog.md)'de.
 
 ## Komutlar
 
