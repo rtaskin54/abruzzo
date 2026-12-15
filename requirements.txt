@@ -7,7 +7,7 @@ Pillow>=13.0
 easy-thumbnails>=2.8
 
 # --- Trendyol scraper (one-time bootstrap) ---
-requests>=2.33
+requests>=2.34.2
 beautifulsoup4>=4.12
 
 # --- Dev / lint (not needed at runtime) ---
