@@ -71,6 +71,7 @@ Declarative `render.yaml` (committed; service `abruzzo-demo`, `region: frankfurt
 - **Demo gate:** `core.middleware.BasicAuthMiddleware` locks the whole site behind one shared password (`BASIC_AUTH_PASSWORD`; empty = off, as locally and in tests). Exempt paths: `/robots.txt` and `IYZICO_CALLBACK_PATH` (iyzico must reach it). `NoindexMiddleware` adds `X-Robots-Tag: noindex` to every response and robots.txt is `Disallow: /`.
 - **iyzico env:** `IYZICO_API_KEY`, `IYZICO_SECRET_KEY`, `IYZICO_BASE_URL` (empty → sandbox), and `IYZICO_SUBMERCHANT_KEY`: optional, only for marketplace accounts such as iyzico's public sandbox sample keys, which reject baskets without a `subMerchantKey` (error 5077). When set, every basket item carries it.
 - E-mail uses the console backend everywhere (the Demo sends no real mail).
+- **Prod logs and deploys:** the Render CLI is installed with a read-only key (`RENDER_API_KEY`, `RENDER_SERVICE_ID` in the user env). Read them yourself instead of asking the user: `render logs -r $RENDER_SERVICE_ID --limit 50 -o text --confirm`, `render deploys list $RENDER_SERVICE_ID -o json --confirm`. The CLI can't read env var values.
 
 **SQLite → Postgres gotcha:** SQLite ignores `max_length` and `FOR UPDATE`; Postgres enforces both (bit `Product.trendyol_url` and `create_order_from_cart`). Local runs use SQLite, so CI's Postgres job is the real check: read its result before calling DB work done.
 
