@@ -20,11 +20,11 @@ class OrderNumberTests(TestCase):
 
     def test_save_autofills_unique_order_number(self):
         o1 = Order.objects.create(user=self.user, payment_method=Order.PaymentMethod.HAVALE,
-                                   full_name="A", phone="1", email="a@b.com",
-                                   line1="x", district="d", city="c")
+                                  full_name="A", phone="1", email="a@b.com",
+                                  line1="x", district="d", city="c")
         o2 = Order.objects.create(user=self.user, payment_method=Order.PaymentMethod.HAVALE,
-                                   full_name="B", phone="2", email="b@b.com",
-                                   line1="y", district="d", city="c")
+                                  full_name="B", phone="2", email="b@b.com",
+                                  line1="y", district="d", city="c")
         self.assertTrue(o1.order_number)
         self.assertNotEqual(o1.order_number, o2.order_number)
 

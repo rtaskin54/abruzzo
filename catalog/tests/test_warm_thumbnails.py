@@ -1,4 +1,5 @@
 import io
+from io import StringIO
 import shutil
 import tempfile
 
@@ -36,19 +37,19 @@ class WarmThumbnailsTests(TestCase):
         from easy_thumbnails.models import Thumbnail
 
         self.assertEqual(Thumbnail.objects.count(), 0)
-        call_command("warm_thumbnails")
+        call_command("warm_thumbnails", stdout=StringIO())
         # card, card2x, detail, thumb → 4 varyant cache'lenmeli
         self.assertEqual(Thumbnail.objects.count(), 4)
 
     def test_idempotent(self):
         from easy_thumbnails.models import Thumbnail
 
-        call_command("warm_thumbnails")
-        call_command("warm_thumbnails")  # ikinci çağrı yeni satır üretmemeli
+        call_command("warm_thumbnails", stdout=StringIO())
+        call_command("warm_thumbnails", stdout=StringIO())  # ikinci çağrı yeni satır üretmemeli
         self.assertEqual(Thumbnail.objects.count(), 4)
 
     def test_respects_alias_arg(self):
         from easy_thumbnails.models import Thumbnail
 
-        call_command("warm_thumbnails", "--aliases", "detail")
+        call_command("warm_thumbnails", "--aliases", "detail", stdout=StringIO())
         self.assertEqual(Thumbnail.objects.count(), 1)

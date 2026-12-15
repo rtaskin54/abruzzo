@@ -21,5 +21,5 @@ class Command(BaseCommand):
             return
         fixture = options["fixture"]
         self.stdout.write(f"Katalog boş — {fixture} yükleniyor…")
-        call_command("loaddata", fixture)
+        call_command("loaddata", fixture, stdout=self.stdout, stderr=self.stderr)
         self.stdout.write(self.style.SUCCESS(f"{Product.objects.count()} ürün yüklendi."))
