@@ -1,4 +1,7 @@
-"""Kart ödemesinin tam iadesi (iyzico). Yalnızca orders/status.py'nin `refund` geçişi çağırır.
+"""Kart ödemesinin tam iadesi (iyzico) ve iadede kullanılan kalem kırılımları.
+
+`return_card_payment`'ı yalnızca orders/status.py'nin `refund` geçişi çağırır;
+`record_transactions`'ı ödeme sonucu uygulanırken orders/services.py de çağırır.
 
 Önce aynı gün iptal denenir: ödeme kimliğiyle, tek çağrı, tutarın tamamı. iyzico reddederse
 (gün sonu geçmiş) her sepet kalemi (ürünler + kargo) kendi işlem kimliğiyle ayrı ayrı
@@ -12,7 +15,7 @@ from decimal import Decimal
 from django.utils import timezone
 
 from . import iyzico
-from .models import CardTransaction
+from .models import CardTransaction, Order
 
 logger = logging.getLogger(__name__)
 
@@ -42,8 +45,8 @@ def record_transactions(order, item_transactions):
 def return_card_payment(order):
     """Kilitli Kart siparişinin parasını iyzico'dan tamamen geri verir; olmazsa RefundFailed.
 
-    Başarıda iptal yolunda `order.iyzico_cancel_reference` doldurulur (kaydetmek
-    çağıranın işi); kalem başına iadeler CardTransaction'a hemen yazılır.
+    Para döndüğü anda kaydedilir, siparişin durumu değişmeden: iptal yolunda
+    `order.iyzico_cancel_reference`, kalem başına iadede CardTransaction.
     """
     conversation_id = order.order_number
     if not order.card_transactions.filter(refunded_at__isnull=False).exists():
@@ -51,15 +54,14 @@ def return_card_payment(order):
             reference = iyzico.cancel_payment(
                 order.iyzico_payment_id, conversation_id=conversation_id)
         except iyzico.IyzicoRejected as exc:
-            if exc.code == ALREADY_CANCELLED:
-                _already_returned(order)
+            if _returned_earlier(order, exc):
                 return
             logger.info("iyzico iptali reddetti (%s, %s): kalem başına iadeye geçiliyor",
                         order.order_number, exc.code)
         except iyzico.IyzicoError as exc:
             raise RefundFailed(f"iyzico'dan iptal sonucu alınamadı ({exc}). {CHECK_PANEL}") from exc
         else:
-            order.iyzico_cancel_reference = reference
+            _save_cancel_reference(order, reference)
             order.card_transactions.update(refunded_at=timezone.now(), refund_reference=reference)
             return
 
@@ -68,8 +70,7 @@ def return_card_payment(order):
             reference = iyzico.refund_transaction(
                 tx.transaction_id, tx.paid_price, conversation_id=conversation_id)
         except iyzico.IyzicoRejected as exc:
-            if exc.code == ALREADY_CANCELLED:
-                _already_returned(order)
+            if _returned_earlier(order, exc):
                 return
             raise RefundFailed(f"iyzico iadesi yapılamadı (kod {exc.code}): {exc}") from exc
         except iyzico.IyzicoError as exc:
@@ -83,17 +84,26 @@ def return_card_payment(order):
         tx.save(update_fields=["refunded_at", "refund_reference"])
 
 
-def _already_returned(order):
-    """iyzico ödemenin zaten tamamen iade edildiğini söyledi: kalan kalemler iade edilmiş sayılır.
+def _returned_earlier(order, exc):
+    """iyzico ret yanıtı `exc` ödemenin zaten tamamen iade edildiğini (5088) söylüyorsa
+    kalan kalemleri iade edilmiş sayar ve True döner; başka bir retse False.
 
     Yanıtta referans olmadığından sipariş ve kalemlere ALREADY_CANCELLED_MARK yazılır;
     admin bu iadeyi bizim yapmadığımızı (ya da sonucunu alamadığımızı) buradan görür.
     """
+    if exc.code != ALREADY_CANCELLED:
+        return False
     logger.warning("iyzico: %s ödemesi önceden iptal edilmiş; iade tamamlanmış sayılıyor",
                    order.order_number)
-    order.iyzico_cancel_reference = ALREADY_CANCELLED_MARK
+    _save_cancel_reference(order, ALREADY_CANCELLED_MARK)
     order.card_transactions.filter(refunded_at__isnull=True).update(
         refunded_at=timezone.now(), refund_reference=ALREADY_CANCELLED_MARK)
+    return True
+
+
+def _save_cancel_reference(order, reference):
+    order.iyzico_cancel_reference = reference
+    Order.objects.filter(pk=order.pk).update(iyzico_cancel_reference=reference)
 
 
 def _transactions(order):

@@ -13,14 +13,15 @@ Havale'de admin parayı bankadan gönderir, burada yalnızca kaydedilir.
 
 Her fiil siparişi satır kilidiyle yeniden okur, geçiş izinliyse uygular ve True döner;
 izinli değilse hiçbir şey yapmaz ve False döner (hata yükseltmez, iki kez çağrılabilir).
-Tek istisna `refund`: iyzico iadeyi yapmazsa durum ve stok değişmez, o ana kadar iade
-edilen kalemler kaydedilir ve refunds.RefundFailed yükselir.
-Verilen nesnenin status ve paid_at alanları sonuca göre güncellenir.
+Tek istisna `refund`: iade yapılamazsa (refunds.RefundFailed) ya da beklenmedik bir hata
+olursa durum ve stok değişmez, iyzico'nun o ana kadar iade ettiği para kayıtlı kalır ve
+hata yükselir.
+Verilen nesnenin durum, ödeme ve iade alanları sonuca göre güncellenir.
 Order.status'u bu modülün dışında kimse yazmaz (başlangıç durumu hariç:
 payment_methods.PaymentPolicy.initial_status).
 """
 from dataclasses import dataclass
-from typing import Callable
+from typing import Callable, Optional
 
 from django.db import transaction
 from django.db.models import F
@@ -79,9 +80,12 @@ def _cancel(order):
     order.status = Status.CANCELLED
 
 
-def _refund(order):
+def _return_money(order):
     if order.payment_policy.pays_online:
-        refunds.return_card_payment(order)  # RefundFailed: perform geri kalanı atlar
+        refunds.return_card_payment(order)
+
+
+def _refund(order):
     _cancel(order)
     order.refunded_at = timezone.now()
 
@@ -102,6 +106,9 @@ class Action:
     label: str
     allowed: Callable[[Order], bool]
     apply: Callable[[Order], None]
+    # Geri alınamayan adım (para iadesi): apply'dan önce çalışır, yaptığının kaydı
+    # apply ya da kendisi hata verse de kalır.
+    irreversible: Optional[Callable[[Order], None]] = None
 
 
 ACTIONS = (
@@ -109,7 +116,7 @@ ACTIONS = (
     Action("ship", "Kargoya verildi", _can_ship, _ship),
     Action("deliver", "Teslim edildi", _can_deliver, _deliver),
     Action("cancel", "İptal et (stok iade edilir)", _can_cancel, _cancel),
-    Action("refund", "İptal et ve parayı iade et", _can_refund, _refund),
+    Action("refund", "İptal et ve parayı iade et", _can_refund, _refund, _return_money),
 )
 _BY_NAME = {action.name: action for action in ACTIONS}
 
@@ -124,14 +131,17 @@ def available_actions(order):
     return [action for action in ACTIONS if action.allowed(order)]
 
 
-_SAVED_FIELDS = ("status", "paid_at", "refunded_at", "iyzico_cancel_reference")
+_SAVED_FIELDS = ("status", "paid_at", "refunded_at")
+# Verilen nesneye geri yazılanlar: iptal referansını refunds.py kendisi kaydeder.
+_SYNCED_FIELDS = (*_SAVED_FIELDS, "iyzico_cancel_reference")
 
 
 def perform(name, order):
     """`name` geçişini uygular; uyguladıysa True. Fiillerin ortak gövdesi.
 
-    refunds.RefundFailed'de siparişe dokunulmaz ama işlem geri alınmaz: iyzico'nun
-    o ana kadar iade ettiği kalemlerin kaydı kalır. Hata kilit bırakıldıktan sonra yükselir.
+    Durum değişikliği (apply + kayıt) kendi savepoint'inde ya hep ya hiç uygulanır. Geri
+    alınamayan adım (iyzico'ya para iadesi) dış işlemde kalır: o ya da apply hata verse de
+    iade edilen kalemlerin kaydı silinmez. Hata, kilit bırakıldıktan sonra yükselir.
     """
     action = _BY_NAME[name]
     failure = None
@@ -140,12 +150,15 @@ def perform(name, order):
         done = action.allowed(locked)
         if done:
             try:
-                action.apply(locked)
-            except refunds.RefundFailed as exc:
+                if action.irreversible:
+                    action.irreversible(locked)
+                with transaction.atomic():
+                    action.apply(locked)
+                    locked.save(update_fields=[*_SAVED_FIELDS, "updated_at"])
+            except Exception as exc:
                 done, failure = False, exc
-            else:
-                locked.save(update_fields=[*_SAVED_FIELDS, "updated_at"])
-    for field in _SAVED_FIELDS:
+                locked.refresh_from_db(fields=_SYNCED_FIELDS)
+    for field in _SYNCED_FIELDS:
         setattr(order, field, getattr(locked, field))
     if failure is not None:
         raise failure

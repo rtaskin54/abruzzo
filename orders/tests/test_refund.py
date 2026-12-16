@@ -9,6 +9,7 @@ from decimal import Decimal
 from unittest import mock
 
 from django.contrib.auth import get_user_model
+from django.db import DatabaseError
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
@@ -171,6 +172,34 @@ class KartRefundTests(RefundTestCase):
         self.assertEqual(self.saved(order).status, CONFIRMED)
         self.assertEqual(self.stocks(), (3, 2))
         self.assertEqual(self.transactions(order), [("41000001", ""), ("41000002", "")])
+
+    def test_unexpected_error_keeps_record_of_money_already_returned(self):
+        # Beklenmedik hata (RefundFailed değil): iade edilen kalemin kaydı geri alınmaz,
+        # yoksa yeniden deneme aynı kalemi ikinci kez iade etmeye çalışır.
+        order = self.paid_kart()
+        with self.assertRaises(RuntimeError):
+            self.refund(order, cancel={"side_effect": rejected()},
+                        refund={"side_effect": ["r-ref-1", RuntimeError("beklenmedik")]})
+        self.assertEqual(self.saved(order).status, CONFIRMED)
+        self.assertEqual(self.stocks(), (3, 2))
+        self.assertEqual(self.transactions(order), [("41000001", "r-ref-1"), ("41000002", "")])
+
+    def test_failed_save_after_cancel_keeps_reference_and_retry_completes(self):
+        order = self.paid_kart()
+        with mock.patch.object(Order, "save", side_effect=DatabaseError("bağlantı koptu")), \
+                self.assertRaises(DatabaseError):
+            self.refund(order)
+        self.assertEqual(self.saved(order).status, CONFIRMED)
+        self.assertEqual(self.stocks(), (3, 2))
+        self.assertEqual(self.saved(order).iyzico_cancel_reference, "c-ref")
+
+        outcome, cancel, refund, _ = self.refund(order)
+        self.assertIs(outcome, True)
+        cancel.assert_not_called()
+        refund.assert_not_called()
+        self.assertEqual(self.saved(order).status, CANCELLED)
+        self.assertEqual(self.saved(order).iyzico_cancel_reference, "c-ref")
+        self.assertEqual(self.stocks(), (5, 3))
 
     def test_order_paid_before_transactions_were_stored_fetches_them(self):
         order = self.paid_kart(transactions=False)
