@@ -135,6 +135,12 @@ class KartRefundTests(RefundTestCase):
         self.assertEqual(self.saved(order).status, CANCELLED)
         self.assertEqual(self.stocks(), (5, 3))
         self.assertFalse(CardTransaction.objects.filter(order=order, refunded_at=None).exists())
+        # iyzico 5088'de referans vermez: kayıtta bunun izi kalır.
+        self.assertEqual(self.saved(order).iyzico_cancel_reference, "5088 (önceden iptal edilmiş)")
+        self.assertEqual(self.transactions(order), [
+            ("41000001", "5088 (önceden iptal edilmiş)"),
+            ("41000002", "5088 (önceden iptal edilmiş)"),
+        ])
 
     def test_item_refund_answered_already_cancelled_completes_the_refund(self):
         order = self.paid_kart()
@@ -143,6 +149,7 @@ class KartRefundTests(RefundTestCase):
         self.assertIs(outcome, True)
         self.assertEqual(refund.call_count, 1)
         self.assertEqual(self.saved(order).status, CANCELLED)
+        self.assertEqual(self.saved(order).iyzico_cancel_reference, "5088 (önceden iptal edilmiş)")
 
     def test_unknown_item_refund_outcome_tells_admin_to_check_the_panel(self):
         order = self.paid_kart()

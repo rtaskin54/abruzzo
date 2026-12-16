@@ -19,6 +19,8 @@ logger = logging.getLogger(__name__)
 # iyzico: "Ödeme önceden iptal edilmiştir". Paranın tamamı zaten döndü: bizim zaman aşımına
 # uğrayan iptalimiz, tüm kalemlerin iadesi ya da iyzico'nun fraud reddi (sandbox, research/05 §8).
 ALREADY_CANCELLED = "5088"
+# 5088 yanıtında iyzico referansı yok (sandbox): kayda referans yerine bu iz yazılır.
+ALREADY_CANCELLED_MARK = "5088 (önceden iptal edilmiş)"
 # iyzico'ya ulaşılamadı ya da yanıt doğrulanamadı: para dönmüş de olabilir, dönmemiş de.
 CHECK_PANEL = "Tekrar denemeden önce iyzico panelinden ödemenin durumuna bakın."
 
@@ -82,10 +84,16 @@ def return_card_payment(order):
 
 
 def _already_returned(order):
-    """iyzico ödemenin zaten tamamen iade edildiğini söyledi: kalan kalemler iade edilmiş sayılır."""
+    """iyzico ödemenin zaten tamamen iade edildiğini söyledi: kalan kalemler iade edilmiş sayılır.
+
+    Yanıtta referans olmadığından sipariş ve kalemlere ALREADY_CANCELLED_MARK yazılır;
+    admin bu iadeyi bizim yapmadığımızı (ya da sonucunu alamadığımızı) buradan görür.
+    """
     logger.warning("iyzico: %s ödemesi önceden iptal edilmiş; iade tamamlanmış sayılıyor",
                    order.order_number)
-    order.card_transactions.filter(refunded_at__isnull=True).update(refunded_at=timezone.now())
+    order.iyzico_cancel_reference = ALREADY_CANCELLED_MARK
+    order.card_transactions.filter(refunded_at__isnull=True).update(
+        refunded_at=timezone.now(), refund_reference=ALREADY_CANCELLED_MARK)
 
 
 def _transactions(order):
