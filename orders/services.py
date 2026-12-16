@@ -11,7 +11,7 @@ from django.utils import timezone
 from catalog.models import ProductVariant
 from core import pricing
 
-from . import iyzico
+from . import iyzico, status
 from .models import Order, OrderItem
 from .payment_methods import policy_for
 
@@ -81,12 +81,11 @@ def create_order_from_cart(*, user, cart, address, payment_method, note=""):
     shipping = pricing.shipping_for(subtotal)
     policy = policy_for(payment_method)
     cod_fee = policy.extra_fee
-    # Havale ve Kart ödeme gelene kadar PENDING bekler; Kart'ta stok böylece rezerve edilir.
-    status = policy.initial_status
 
     order = Order.objects.create(
         user=user,
-        status=status,
+        # Havale ve Kart ödeme gelene kadar PENDING bekler; Kart'ta stok böylece rezerve edilir.
+        status=policy.initial_status,
         payment_method=payment_method,
         subtotal=subtotal,
         shipping_cost=shipping,
@@ -117,34 +116,12 @@ def create_order_from_cart(*, user, cart, address, payment_method, note=""):
     return order
 
 
-@transaction.atomic
-def cancel_order(order):
-    """Bekleyen siparişi iptal eder ve her kalemin stoğunu atomik olarak iade eder.
-
-    Satırı kilitleyip durumu veritabanından yeniden okur: sipariş PENDING değilse
-    (zaten iptal ya da onaylanmış) hiçbir şey yapmaz, stok iki kez iade edilmez.
-    Siparişi iptal ettiyse True döner.
-    """
-    locked = Order.objects.select_for_update().get(pk=order.pk)
-    if locked.status != Order.Status.PENDING:
-        return False
-    for item in locked.items.all():
-        if item.variant_id:
-            ProductVariant.objects.filter(pk=item.variant_id).update(
-                stock=F("stock") + item.quantity
-            )
-    locked.status = Order.Status.CANCELLED
-    locked.save(update_fields=["status", "updated_at"])
-    order.status = locked.status
-    return True
-
-
 class PaymentOutcome(StrEnum):
     """settle_card_payment / apply_payment_result sonucu."""
 
     CONFIRMED = "confirmed"    # ödendi, imza + tutar doğru, fraud 1 -> CONFIRMED
     REVIEW = "review"          # ödendi ama fraud durumu 1 değil -> PENDING kalır (admin)
-    CANCELLED = "cancelled"    # ödenmedi -> cancel_order (stok iade)
+    CANCELLED = "cancelled"    # ödenmedi -> status.cancel (stok iade)
     UNVERIFIED = "unverified"  # "SUCCESS" ama imza/tutar/sepet tutmuyor -> PENDING kalır
     UNCHANGED = "unchanged"    # sipariş zaten PENDING+KART değil: hiçbir şey yapılmadı
 
@@ -176,21 +153,18 @@ def apply_payment_result(order, result):
             logger.warning("iyzico sonucu sipariş %s ile tutmuyor: %r", locked.order_number, result)
             return PaymentOutcome.UNVERIFIED
         locked.iyzico_payment_id = result.payment_id
+        locked.save(update_fields=["iyzico_payment_id", "updated_at"])
         if result.fraud_status == 1:
-            locked.status = Order.Status.CONFIRMED
-            locked.paid_at = timezone.now()
-            outcome = PaymentOutcome.CONFIRMED
-        else:
-            outcome = PaymentOutcome.REVIEW
-        locked.save(update_fields=["status", "paid_at", "iyzico_payment_id", "updated_at"])
-        return outcome
+            status.confirm_payment(locked)
+            return PaymentOutcome.CONFIRMED
+        return PaymentOutcome.REVIEW  # para çekildi; admin incelemeden sonra onaylar
 
     if result.status == "success" and result.payment_status == "SUCCESS":
         # Başarılı görünüyor ama imza geçersiz: ne onayla ne iptal et, elle bakılsın.
         logger.warning("iyzico imzası geçersiz: sipariş %s", locked.order_number)
         return PaymentOutcome.UNVERIFIED
 
-    cancel_order(locked)
+    status.cancel(locked)
     return PaymentOutcome.CANCELLED
 
 
@@ -206,7 +180,7 @@ def settle_card_payment(order, *, timeout=iyzico.TIMEOUT):
     order.refresh_from_db(fields=["status", "payment_method", "iyzico_token"])
     if not order.iyzico_token:
         # Ödeme sayfası hiç açılmamış: ödenmiş olamaz.
-        return PaymentOutcome.CANCELLED if cancel_order(order) else PaymentOutcome.UNCHANGED
+        return PaymentOutcome.CANCELLED if status.cancel(order) else PaymentOutcome.UNCHANGED
     result = iyzico.retrieve(
         order.iyzico_token, conversation_id=order.order_number, timeout=timeout)
     return apply_payment_result(order, result)

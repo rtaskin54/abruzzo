@@ -11,7 +11,6 @@ from core.pricing import shipping_for
 from orders.models import Order
 from orders.services import (
     OutOfStockError,
-    cancel_order,
     create_order_from_cart,
 )
 
@@ -110,47 +109,3 @@ class ServiceTests(TestCase):
         )
         self.assertEqual(order.status, Order.Status.PENDING)
         self.assertEqual(order.cod_fee, Decimal("0.00"))
-
-
-class CancelOrderTests(TestCase):
-    def setUp(self):
-        self.user = User.objects.create_user(username="a@b.com", email="a@b.com", password=PW)
-        self.address = Address.objects.create(
-            user=self.user, title="Ev", full_name="Ada L", phone="555",
-            line1="Cadde 1", district="Kadıköy", city="İstanbul",
-        )
-        product = Product.objects.create(title="Elbise", base_price=Decimal("200.00"))
-        self.v1 = ProductVariant.objects.create(
-            product=product, size=Size.objects.create(name="S"), stock=5, price=Decimal("200.00"))
-        self.v2 = ProductVariant.objects.create(
-            product=product, size=Size.objects.create(name="M"), stock=3, price=Decimal("200.00"))
-        self.order = create_order_from_cart(
-            user=self.user, cart=make_cart([(self.v1, 2), (self.v2, 1)]),
-            address=self.address, payment_method=Order.PaymentMethod.KART,
-        )
-
-    def _stocks(self):
-        self.v1.refresh_from_db()
-        self.v2.refresh_from_db()
-        return self.v1.stock, self.v2.stock
-
-    def test_cancels_and_returns_stock(self):
-        self.assertEqual(self._stocks(), (3, 2))
-        cancel_order(self.order)
-        self.order.refresh_from_db()
-        self.assertEqual(self.order.status, Order.Status.CANCELLED)
-        self.assertEqual(self._stocks(), (5, 3))
-
-    def test_second_call_does_not_return_stock_again(self):
-        cancel_order(self.order)
-        cancel_order(self.order)
-        stale = Order.objects.get(pk=self.order.pk)
-        cancel_order(stale)
-        self.assertEqual(self._stocks(), (5, 3))
-
-    def test_confirmed_order_is_left_alone(self):
-        Order.objects.filter(pk=self.order.pk).update(status=Order.Status.CONFIRMED)
-        cancel_order(self.order)
-        self.order.refresh_from_db()
-        self.assertEqual(self.order.status, Order.Status.CONFIRMED)
-        self.assertEqual(self._stocks(), (3, 2))

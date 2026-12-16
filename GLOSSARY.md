@@ -14,3 +14,12 @@
 
 **Ürün (Product)**: One color of a design, sold in one or more sizes. Each color of the same design is a separate **Ürün**, as on Trendyol; there is no color choice within an **Ürün**.
 _Avoid_: Model, item
+
+**Sipariş (Order)**: An **Alıcı**'s purchase of one or more **Ürün**s, with one payment method and one **Sipariş durumu** at a time.
+
+**Sipariş durumu (Order status)**: Where a **Sipariş** stands: Ödeme bekleniyor, Onaylandı, Kargoda, Teslim edildi or İptal edildi. Moves only forward; Teslim edildi and İptal edildi are final.
+
+**Onaylandı (Confirmed)**: The **Sipariş** may be prepared and shipped. It says nothing about payment: a Kapıda order is Onaylandı before it is paid, a Kart order only once paid.
+_Avoid_: Ödendi (for this status)
+
+**İptal (Cancellation)**: Ending a **Sipariş** before it ships; its stock goes back on sale. A paid **Sipariş** cannot be cancelled.

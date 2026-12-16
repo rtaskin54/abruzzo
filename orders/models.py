@@ -83,6 +83,10 @@ class Order(models.Model):
         return policy_for(self.payment_method)
 
     @property
+    def is_cancelled(self):
+        return self.status == self.Status.CANCELLED
+
+    @property
     def awaiting_online_payment(self):
         """Kart ödemesinin sonucu henüz gelmedi (PENDING + çevrimiçi yöntem)."""
         return self.status == self.Status.PENDING and self.payment_policy.pays_online

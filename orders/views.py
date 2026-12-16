@@ -18,11 +18,10 @@ from .emails import send_order_confirmation_email
 from .forms import CheckoutForm
 from .models import Order
 from .payment_methods import policy_for
-from . import iyzico
+from . import iyzico, status
 from .services import (
     OutOfStockError,
     PaymentOutcome,
-    cancel_order,
     create_order_from_cart,
     release_abandoned_card_orders,
     settle_card_payment,
@@ -86,7 +85,7 @@ def _start_card_payment(request, order):
         )
     except iyzico.IyzicoError as exc:
         logger.warning("iyzico initialize başarısız (%s): %s %s", order.order_number, exc.code, exc)
-        cancel_order(order)
+        status.cancel(order)
         messages.error(
             request,
             "Kart ödemesi şu anda başlatılamadı. Lütfen tekrar deneyin ya da başka "
@@ -167,7 +166,7 @@ def _settle_checkout_cart(request, order):
     if order.awaiting_online_payment:
         return
     del request.session[CHECKOUT_ORDER_SESSION_KEY]
-    if order.status != Order.Status.CANCELLED:
+    if not order.is_cancelled:
         Cart(request).clear()
 
 
