@@ -15,7 +15,7 @@ Demo'yu gezdiğiniz için teşekkürler. Siteyi gerçek satışa açmadan (Canl�
 1. ⭐ Demo'da beğenmediğiniz ya da değişmesini istediğiniz bir şey var mı? Görünüm, renkler, sayfa düzeni, yazılar, aklınıza ne gelirse.
    Cevap:
 
-2. Demo'da olmayan ama sitede mutlaka olmasını istediğiniz bir özellik var mı? Örnekler: indirim kodu, eski fiyatın üstü çizili gösterilmesi, beden tablosu, e-bülten, "şifremi unuttum".
+2. Demo'da olmayan ama sitede mutlaka olmasını istediğiniz bir özellik var mı? Örnekler: indirim kodu, eski fiyatın üstü çizili gösterilmesi, beden tablosu, e-bülten.
    Cevap:
 
 3. Siteyi en çok telefondan mı, bilgisayardan mı kullanacaklarını düşünüyorsunuz? Trendyol'da müşterilerinizin ne kadarı telefondan geliyor, biliyor musunuz?
@@ -80,7 +80,11 @@ Aynı ürünü hem Trendyol'da hem sitede satacaksınız. Bir ürünün stoğu i
 18. Siparişler kaç iş günü içinde kargoya verilir?
     Cevap:
 
-19. İade ve değişimi nasıl yapıyorsunuz? Değişim olacak mı, yoksa yalnızca iade mi? İade kargo ücretini kim ödüyor?
+19. Teslim edilen ürünün iadesi ve değişimi nasıl olsun? (Kargoya verilmeden önce iptal edilen siparişin parası zaten iade ediliyor; bu soru teslimattan sonrası için.)
+    - Kaç gün içinde iade kabul ediyorsunuz? (Yasal alt sınır 14 gün.)
+    - Değişim (başka beden ya da renk) olacak mı, yoksa yalnızca iade mi?
+    - İade kargo ücretini kim ödüyor: siz mi, müşteri mi?
+    - Ürün size geri geldiğinde kim kontrol edip iadeyi onaylıyor?
     Cevap:
 
 20. Siparişleri kim hazırlayıp paketleyecek? Siparişleri ve kargo etiketini görmek için bir panelle siz mi, bir çalışanınız mı ilgilenecek?
