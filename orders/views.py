@@ -102,9 +102,7 @@ def checkout(request):
     if len(cart) == 0:
         messages.info(request, "Sepetiniz boş.")
         return redirect("cart:detail")
-    # Yarım kalmış kart ödemelerinin rezerve ettiği stok, sepet hesaplanmadan önce
-    # serbest kalsın (yoksa o stok yetmiyor sayılır). Bayat sipariş yoksa tek sorgu.
-    release_abandoned_card_orders()
+    # priced() önce yarım kalan kart ödemelerinin stoğunu bırakır (cart.signals.before_pricing).
     priced = cart.priced()
     if priced.removed or not priced.orderable:
         # Sepet sayfası neyin değiştiğini gösterir; kalkan satırlar session'dan az önce

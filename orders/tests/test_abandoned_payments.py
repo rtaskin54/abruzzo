@@ -204,3 +204,14 @@ class CleanupTriggerTests(CardOrderMixin, TestCase):
             resp = self.client.get(reverse("orders:checkout"))
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(self.stock(), 3)
+
+    def test_cart_page_counts_stock_released_by_abandoned_order(self):
+        # Sepet sayfası da temizliği tetikler (cart.signals.before_pricing): yoksa
+        # "Ödemeye geç" kapalı kalır ve Alıcı temizliği tetikleyecek sayfaya ulaşamaz.
+        self.client.post(reverse("cart:add"), {"variant_id": self.variant.id, "quantity": 3})
+        ProductVariant.objects.filter(pk=self.variant.pk).update(stock=1)
+        with mock.patch("orders.iyzico.retrieve", return_value=declined()):
+            resp = self.client.get(reverse("cart:detail"))
+        self.assertNotContains(resp, "Stokta 1 adet kaldı")
+        self.assertContains(resp, f'href="{reverse("orders:checkout")}"')
+        self.assertEqual(self.stock(), 3)

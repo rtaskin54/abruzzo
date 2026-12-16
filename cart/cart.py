@@ -1,6 +1,7 @@
 from catalog.models import ProductVariant
 
 from .pricing import price_cart
+from .signals import before_pricing
 
 CART_SESSION_KEY = "cart"
 
@@ -55,8 +56,10 @@ class Cart:
 
     def priced(self):
         """Sepetin fiyatı (cart.pricing.price_cart). Satıştan kalkan satırlar session'dan
-        silinir ve yalnızca bu çağrının sonucunda (removed_titles) bir kez görünür."""
+        silinir ve yalnızca bu çağrının sonucunda (removed_titles) bir kez görünür.
+        Önce cart.signals.before_pricing gönderilir (stok rezervasyonlarını bırakanlar için)."""
         quantities = self.quantities()
+        before_pricing.send(sender=type(self))
         variants = ProductVariant.objects.filter(
             id__in=quantities
         ).select_related("product", "size", "color")
