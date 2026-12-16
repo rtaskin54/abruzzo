@@ -23,3 +23,8 @@ _Avoid_: Model, item
 _Avoid_: Ödendi (for this status)
 
 **İptal (Cancellation)**: Ending a **Sipariş** before it ships; its stock goes back on sale. A paid **Sipariş** cannot be cancelled.
+
+**Sepet (Cart)**: The **Ürün**s an **Alıcı** has chosen but not yet ordered, with a size and quantity each. Only what is on sale and in stock can be ordered from it.
+
+**Tutar dökümü (Price breakdown)**: How a total is built: ara toplam, kargo, the payment method's extra fee (Kapıda ödeme farkı) and toplam. The **Sepet**, the payment page, the **Sipariş** and its e-mail all show the same one.
+_Avoid_: Ödeme özeti, sipariş özeti (for the amounts)

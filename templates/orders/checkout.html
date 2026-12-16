@@ -3,8 +3,9 @@
 {% block title %}Ödeme{% endblock %}
 {% block content %}
 {% comment %}
-  Tek sayfalık ödeme (#37). Bağlam: cart, form (CheckoutForm), summary (Cart.summary),
-  payment_options (views.PaymentOption listesi), selected_method, selected_address.
+  Tek sayfalık ödeme (#37). Bağlam: priced (Cart.priced), form (CheckoutForm),
+  payment_options (views.PaymentOption listesi: yöntem + Tutar dökümü), selected_method,
+  selected_address.
   Ödeme yöntemleri form seçeneklerinden gelir; her yöntemin açıklaması
   orders/_payment_note_<değer>.html parçasındadır. Yeni yöntem eklemek için:
   Order.PaymentMethod'a değer + orders/payment_methods.py'de politika + o parça.
@@ -46,7 +47,7 @@
               <span class="flex-1">
                 <span class="flex justify-between gap-4">
                   <span class="font-medium">{{ option.label }}</span>
-                  {% if option.fee %}<span class="text-ink-2">+{{ option.fee|tl }}</span>{% endif %}
+                  {% if option.breakdown.extra_fee %}<span class="text-ink-2">+{{ option.breakdown.extra_fee|tl }}</span>{% endif %}
                 </span>
                 <span class="mt-1 block text-ink-2">{% include option.note_template %}</span>
               </span>
@@ -65,30 +66,18 @@
     <aside class="mt-10 bg-surface p-5 lg:sticky lg:top-4 lg:mt-0">
       <h2 class="text-h3">Sipariş özeti</h2>
       <ul class="mt-4 divide-y divide-line border-y border-line text-sm">
-        {% for row in cart %}
+        {% for line in priced.lines %}
           <li class="flex justify-between gap-4 py-3">
-            <span>{{ row.product.title }}{% if row.variant.size %} · {{ row.variant.size.name }}{% endif %} × {{ row.quantity }}</span>
-            <span class="shrink-0">{{ row.line_total|tl }}</span>
+            <span>{{ line.product.title }}{% if line.variant.size %} · {{ line.variant.size.name }}{% endif %} × {{ line.quantity }}</span>
+            <span class="shrink-0">{{ line.line_total|tl }}</span>
           </li>
         {% endfor %}
       </ul>
-      <dl class="mt-4 space-y-2 text-sm">
-        <div class="flex justify-between"><dt class="text-ink-2">Ara toplam</dt><dd>{{ summary.subtotal|tl }}</dd></div>
-        <div class="flex justify-between"><dt class="text-ink-2">Kargo</dt><dd>{% if summary.shipping %}{{ summary.shipping|tl }}{% else %}Ücretsiz{% endif %}</dd></div>
-        {% for option in payment_options %}
-          {% if option.fee %}
-            <div class="flex justify-between" x-show="method === '{{ option.value }}'"{% if option.value != selected_method %} x-cloak{% endif %}>
-              <dt class="text-ink-2">{{ option.label }} ücreti</dt><dd>{{ option.fee|tl }}</dd>
-            </div>
-          {% endif %}
-        {% endfor %}
-        {% for option in payment_options %}
-          <div class="flex justify-between border-t border-line pt-3 text-base font-medium"
-               x-show="method === '{{ option.value }}'"{% if option.value != selected_method %} x-cloak{% endif %}>
-            <dt>Toplam <span class="sr-only">({{ option.label }})</span></dt><dd>{{ option.total|tl }}</dd>
-          </div>
-        {% endfor %}
-      </dl>
+      {% for option in payment_options %}
+        <div class="mt-4" x-show="method === '{{ option.value }}'"{% if option.value != selected_method %} x-cloak{% endif %}>
+          {% include "partials/_price_breakdown.html" with breakdown=option.breakdown total_label=option.label %}
+        </div>
+      {% endfor %}
       <button type="submit" class="btn mt-5 w-full">Siparişi onayla</button>
       <a href="{% url 'cart:detail' %}" class="mt-3 block text-center text-xs text-muted underline underline-offset-4">Sepete dön</a>
     </aside>

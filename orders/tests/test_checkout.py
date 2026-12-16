@@ -111,4 +111,4 @@ class CheckoutTests(TestCase):
             "note": "",
         }, follow=True)
         self.assertEqual(Order.objects.count(), 0)
-        self.assertContains(resp, "stok yetersiz")
+        self.assertContains(resp, "Stokta 1 adet kaldı")

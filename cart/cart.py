@@ -1,18 +1,8 @@
-from dataclasses import dataclass
-from decimal import Decimal
-
 from catalog.models import ProductVariant
-from core import pricing
+
+from .pricing import price_cart
 
 CART_SESSION_KEY = "cart"
-
-
-@dataclass(frozen=True)
-class CartSummary:
-    subtotal: Decimal
-    shipping: Decimal
-    total: Decimal
-    free_shipping_remaining: Decimal
 
 
 class Cart:
@@ -59,49 +49,23 @@ class Cart:
         self.session[CART_SESSION_KEY] = {}
         self.save()
 
-    def _variant_map(self):
-        variants = ProductVariant.objects.filter(
-            id__in=self.cart.keys()
-        ).select_related("product", "size", "color")
-        return {str(v.id): v for v in variants}
+    def quantities(self):
+        """{variant_id: adet}, sepete eklenme sırasıyla."""
+        return {int(key): item["quantity"] for key, item in self.cart.items()}
 
-    def __iter__(self):
-        variant_map = self._variant_map()
-        stale = [k for k in list(self.cart) if k not in variant_map]
-        for k in stale:
-            del self.cart[k]
-        if stale:
+    def priced(self):
+        """Sepetin fiyatı (cart.pricing.price_cart). Satıştan kalkan satırlar session'dan
+        silinir ve yalnızca bu çağrının sonucunda (removed_titles) bir kez görünür."""
+        quantities = self.quantities()
+        variants = ProductVariant.objects.filter(
+            id__in=quantities
+        ).select_related("product", "size", "color")
+        priced = price_cart(quantities, {v.id: v for v in variants})
+        for variant_id in priced.removed:
+            del self.cart[str(variant_id)]
+        if priced.removed:
             self.save()
-        for key, item in self.cart.items():
-            variant = variant_map[key]
-            quantity = item["quantity"]
-            yield {
-                "variant": variant,
-                "product": variant.product,
-                "quantity": quantity,
-                "unit_price": variant.effective_price,
-                "line_total": variant.effective_price * quantity,
-            }
+        return priced
 
     def __len__(self):
         return sum(item["quantity"] for item in self.cart.values())
-
-    @property
-    def total(self):
-        return sum((row["line_total"] for row in self), Decimal("0.00"))
-
-    @property
-    def summary(self):
-        """Ara toplam, kargo, genel toplam ve ücretsiz kargoya kalan tutar.
-
-        Ödeme yöntemine bağlı ek ücretler (Kapıda) burada yoktur; onlar
-        ödeme sayfasında eklenir.
-        """
-        subtotal = self.total
-        shipping = pricing.shipping_for(subtotal)
-        return CartSummary(
-            subtotal=subtotal,
-            shipping=shipping,
-            total=subtotal + shipping,
-            free_shipping_remaining=pricing.free_shipping_remaining(subtotal),
-        )
