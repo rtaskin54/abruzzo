@@ -22,7 +22,7 @@ _Avoid_: Model, item
 **Onaylandı (Confirmed)**: The **Sipariş** may be prepared and shipped. It says nothing about payment: a Kapıda order is Onaylandı before it is paid, a Kart order only once paid.
 _Avoid_: Ödendi (for this status)
 
-**İptal (Cancellation)**: Ending a **Sipariş** before it ships; its stock goes back on sale. A paid **Sipariş** cannot be cancelled.
+**İptal (Cancellation)**: Ending a **Sipariş** before it ships; its stock goes back on sale. If it was paid, the whole amount is refunded (Para iadesi) and the **Sipariş** shows when.
 
 **Sepet (Cart)**: The **Ürün**s an **Alıcı** has chosen but not yet ordered, with a size and quantity each. Only what is on sale and in stock can be ordered from it.
 

@@ -2,7 +2,8 @@ from django.contrib import admin, messages
 from django.http import HttpResponseRedirect
 
 from . import status
-from .models import Order, OrderItem
+from .models import CardTransaction, Order, OrderItem
+from .refunds import RefundFailed
 
 
 class OrderItemInline(admin.TabularInline):
@@ -10,6 +11,19 @@ class OrderItemInline(admin.TabularInline):
     extra = 0
     readonly_fields = ("product_title", "size", "color", "unit_price", "quantity", "line_total")
     can_delete = False
+
+
+class CardTransactionInline(admin.TabularInline):
+    """iyzico kalem kırılımları ve iadeleri: yalnızca görüntülenir."""
+
+    model = CardTransaction
+    extra = 0
+    fields = readonly_fields = (
+        "item_id", "transaction_id", "paid_price", "refunded_at", "refund_reference")
+    can_delete = False
+
+    def has_add_permission(self, request, obj=None):
+        return False
 
 
 # Sipariş sayfasındaki geçiş düğmelerinin POST adı: "_status_<eylem adı>".
@@ -22,7 +36,12 @@ def _bulk_action(action):
     def run(modeladmin, request, queryset):
         done = skipped = 0
         for order in queryset:
-            if status.perform(action.name, order):
+            try:
+                performed = status.perform(action.name, order)
+            except RefundFailed as exc:
+                modeladmin.message_user(request, f"{order}: {exc}", messages.ERROR)
+                continue
+            if performed:
                 done += 1
             else:
                 skipped += 1
@@ -53,9 +72,10 @@ class OrderAdmin(admin.ModelAdmin):
     search_fields = ("order_number", "full_name", "email", "phone")
     readonly_fields = (
         "order_number", "status", "subtotal", "shipping_cost", "cod_fee", "total",
-        "iyzico_token", "iyzico_payment_id", "paid_at", "created_at", "updated_at",
+        "iyzico_token", "iyzico_payment_id", "paid_at", "refunded_at",
+        "iyzico_cancel_reference", "created_at", "updated_at",
     )
-    inlines = [OrderItemInline]
+    inlines = [OrderItemInline, CardTransactionInline]
     date_hierarchy = "created_at"
     actions = [_bulk_action(action) for action in status.ACTIONS]
 
@@ -81,7 +101,12 @@ class OrderAdmin(admin.ModelAdmin):
         action = status.action_named(name) if name else None
         if action is None:
             return super().response_change(request, obj)
-        if status.perform(action.name, obj):
+        try:
+            performed = status.perform(action.name, obj)
+        except RefundFailed as exc:
+            self.message_user(request, f"{obj}: {exc}", messages.ERROR)
+            return HttpResponseRedirect(request.path)
+        if performed:
             self.message_user(request, f"{obj}: {action.label}.")
         else:
             self.message_user(
