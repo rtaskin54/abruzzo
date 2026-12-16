@@ -1,4 +1,4 @@
-"""Uygulamalar arası içe aktarma yönü: orders, cart'ı ve core'u içe aktarabilir; tersi olmaz.
+"""Uygulamalar arası içe aktarma yönü: orders -> cart -> core; tersi olmaz.
 
 cart ve core, orders'tan bir şeye ihtiyaç duyduğunda orders onlara bağlanır
 (örnek: cart.signals.before_pricing). Testler bu kuralın dışında.
@@ -12,7 +12,7 @@ from django.test import SimpleTestCase
 # uygulama -> içe aktaramayacağı uygulamalar
 FORBIDDEN = {
     "cart": {"orders"},
-    "core": {"orders"},
+    "core": {"orders", "cart"},
 }
 
 
@@ -44,5 +44,5 @@ class ImportDirectionTests(SimpleTestCase):
                         violations.append(f"{rel}:{lineno} imports {imported}")
         self.assertEqual(
             violations, [],
-            "cart ve core, orders'ı içe aktarmaz; orders onlara bağlanır (signal).",
+            "İçe aktarma yönü orders -> cart -> core; orders, cart'a signal ile bağlanır.",
         )
