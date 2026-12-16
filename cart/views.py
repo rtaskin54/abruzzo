@@ -14,8 +14,13 @@ def _int(value, default=0):
         return default
 
 
+def _contents(cart):
+    """Sepet içeriği parçasının bağlamı (cart/_cart_contents.html)."""
+    return {"cart": cart, "priced": cart.priced()}
+
+
 def cart_detail(request):
-    return render(request, "cart/cart_detail.html", {"cart": Cart(request)})
+    return render(request, "cart/cart_detail.html", _contents(Cart(request)))
 
 
 @require_POST
@@ -66,7 +71,7 @@ def cart_update(request):
     variant = get_object_or_404(ProductVariant, id=request.POST.get("variant_id"))
     cart.set_quantity(variant, _int(request.POST.get("quantity"), 0))
     if request.htmx:
-        return render(request, "cart/_cart_contents.html", {"cart": cart})
+        return render(request, "cart/_cart_contents.html", _contents(cart))
     return redirect("cart:detail")
 
 
@@ -76,5 +81,5 @@ def cart_remove(request):
     variant = get_object_or_404(ProductVariant, id=request.POST.get("variant_id"))
     cart.remove(variant)
     if request.htmx:
-        return render(request, "cart/_cart_contents.html", {"cart": cart})
+        return render(request, "cart/_cart_contents.html", _contents(cart))
     return redirect("cart:detail")

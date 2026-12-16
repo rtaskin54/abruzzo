@@ -1,7 +1,5 @@
 import logging
-from dataclasses import dataclass
 from datetime import timedelta
-from decimal import Decimal
 from enum import StrEnum
 
 from django.db import transaction
@@ -9,7 +7,7 @@ from django.db.models import F
 from django.utils import timezone
 
 from catalog.models import ProductVariant
-from core import pricing
+from cart.pricing import price_cart
 
 from . import iyzico, status
 from .models import Order, OrderItem
@@ -18,19 +16,10 @@ from .payment_methods import policy_for
 logger = logging.getLogger(__name__)
 
 
-@dataclass
-class UnavailableLine:
-    title: str
-    requested: int
-    available: int
-
-
-class OutOfStockError(Exception):
-    """Raised when one or more cart lines exceed available stock at submit time."""
-
-    def __init__(self, lines):
-        self.lines = lines
-        super().__init__("Yetersiz stok")
+class CartNotOrderable(Exception):
+    """Sepet kilit altında yeniden hesaplanınca sipariş edilemez çıktı: boş, satıştan
+    kalkan satır var ya da bir satırın stoğu yetmiyor. Session'a dokunulmaz; sepet
+    sayfası kendi hesabıyla (Cart.priced) neyin değiştiğini gösterir."""
 
 
 def lock_variants(variant_ids):
@@ -50,47 +39,28 @@ def lock_variants(variant_ids):
 
 @transaction.atomic
 def create_order_from_cart(*, user, cart, address, payment_method, note=""):
-    """Turn a session cart into an Order, locking stock rows for the duration.
+    """Sepetten Sipariş oluşturur; stok satırları işlem boyunca kilitlidir.
 
-    Raises OutOfStockError (rolling back) if any line exceeds available stock.
+    Tutar, sepet sayfasıyla aynı hesaptan (cart.pricing.price_cart) kilitli
+    varyantlarla gelir. Sepet sipariş edilemezse CartNotOrderable yükselir (geri alınır).
     """
-    variant_ids = [int(k) for k in cart.cart.keys()]
-    locked_map = {v.id: v for v in lock_variants(variant_ids)}
+    quantities = cart.quantities()
+    priced = price_cart(quantities, {v.id: v for v in lock_variants(quantities)})
+    if priced.removed or not priced.orderable:
+        raise CartNotOrderable()
 
-    unavailable = []
-    line_specs = []  # (variant, qty, unit_price, line_total)
-    subtotal = Decimal("0.00")
-    for key, item in cart.cart.items():
-        variant = locked_map.get(int(key))
-        if variant is None:
-            continue  # stale cart entry; skip silently
-        qty = item["quantity"]
-        if variant.stock < qty:
-            unavailable.append(
-                UnavailableLine(variant.product.title, qty, variant.stock)
-            )
-            continue
-        unit = variant.effective_price
-        line_total = unit * qty
-        subtotal += line_total
-        line_specs.append((variant, qty, unit, line_total))
-
-    if unavailable:
-        raise OutOfStockError(unavailable)
-
-    shipping = pricing.shipping_for(subtotal)
     policy = policy_for(payment_method)
-    cod_fee = policy.extra_fee
+    amounts = priced.breakdown_for(policy.extra_fee)
 
     order = Order.objects.create(
         user=user,
         # Havale ve Kart ödeme gelene kadar PENDING bekler; Kart'ta stok böylece rezerve edilir.
         status=policy.initial_status,
         payment_method=payment_method,
-        subtotal=subtotal,
-        shipping_cost=shipping,
-        cod_fee=cod_fee,
-        total=subtotal + shipping + cod_fee,
+        subtotal=amounts.subtotal,
+        shipping_cost=amounts.shipping,
+        cod_fee=amounts.extra_fee,
+        total=amounts.total,
         full_name=address.full_name,
         phone=address.phone,
         email=user.email,
@@ -101,18 +71,19 @@ def create_order_from_cart(*, user, cart, address, payment_method, note=""):
         postal_code=address.postal_code,
         note=note,
     )
-    for variant, qty, unit, line_total in line_specs:
+    for line in priced.lines:
+        variant = line.variant
         OrderItem.objects.create(
             order=order,
             variant=variant,
             product_title=variant.product.title,
             size=str(variant.size) if variant.size_id else "",
             color=str(variant.color) if variant.color_id else "",
-            unit_price=unit,
-            quantity=qty,
-            line_total=line_total,
+            unit_price=line.unit_price,
+            quantity=line.quantity,
+            line_total=line.line_total,
         )
-        ProductVariant.objects.filter(pk=variant.pk).update(stock=F("stock") - qty)
+        ProductVariant.objects.filter(pk=variant.pk).update(stock=F("stock") - line.quantity)
     return order
 
 

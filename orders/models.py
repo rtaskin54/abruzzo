@@ -6,6 +6,8 @@ from django.db import IntegrityError, models, transaction
 from django.urls import reverse
 from django.utils import timezone
 
+from core.pricing import PriceBreakdown
+
 
 def generate_order_number():
     """Human-readable order id: AB-YYYYMMDD-XXXX (XXXX = A-Z0-9)."""
@@ -81,6 +83,11 @@ class Order(models.Model):
         # payment_methods bu modülü içe aktarır; döngüyü kırmak için geç içe aktarma.
         from .payment_methods import policy_for
         return policy_for(self.payment_method)
+
+    @property
+    def breakdown(self):
+        """Siparişin kayıtlı tutarlarından Tutar dökümü (sepetle aynı tip)."""
+        return PriceBreakdown(self.subtotal, self.shipping_cost, self.cod_fee, self.total)
 
     @property
     def is_cancelled(self):

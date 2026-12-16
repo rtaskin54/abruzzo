@@ -1,0 +1,11 @@
+{% load catalog_extras %}
+{% comment %}
+  Tutar dökümü (core.pricing.PriceBreakdown): sepet, ödeme sayfası ve Sipariş aynı parçayı
+  kullanır. Bağlam: breakdown. İsteğe bağlı: total_label (ekran okuyucu için toplamın yanına).
+{% endcomment %}
+<dl class="space-y-2 text-sm">
+  <div class="flex justify-between"><dt class="text-ink-2">Ara toplam</dt><dd>{{ breakdown.subtotal|tl }}</dd></div>
+  <div class="flex justify-between"><dt class="text-ink-2">Kargo</dt><dd>{% if breakdown.shipping %}{{ breakdown.shipping|tl }}{% else %}Ücretsiz{% endif %}</dd></div>
+  {% if breakdown.extra_fee %}<div class="flex justify-between"><dt class="text-ink-2">Kapıda ödeme farkı</dt><dd>{{ breakdown.extra_fee|tl }}</dd></div>{% endif %}
+  <div class="flex justify-between border-t border-line pt-3 text-base font-medium"><dt>Toplam{% if total_label %} <span class="sr-only">({{ total_label }})</span>{% endif %}</dt><dd>{{ breakdown.total|tl }}</dd></div>
+</dl>

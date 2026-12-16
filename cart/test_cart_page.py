@@ -66,3 +66,25 @@ class CartPageTests(TestCase):
         self._add(1)
         resp = self.client.get(reverse("cart:detail"))
         self.assertContains(resp, reverse("orders:checkout"))
+
+    def test_quantity_above_stock_warns_and_blocks_checkout(self):
+        self._add(3)
+        ProductVariant.objects.filter(pk=self.variant.pk).update(stock=1)
+        resp = self.client.get(reverse("cart:detail"))
+        self.assertContains(resp, "Stokta 1 adet kaldı")
+        self.assertNotContains(resp, f'href="{reverse("orders:checkout")}"')
+
+    def test_line_no_longer_on_sale_is_removed_once_with_a_notice(self):
+        self._add(1)
+        Product.objects.filter(pk=self.product.pk).update(is_active=False)
+        resp = self.client.get(reverse("cart:detail"))
+        self.assertContains(resp, "Gri Sweatshirt artık satışta değil")
+        self.assertContains(resp, "Sepetiniz boş")
+        resp = self.client.get(reverse("cart:detail"))
+        self.assertNotContains(resp, "artık satışta değil")
+
+    def test_sold_out_line_says_so(self):
+        self._add(2)
+        ProductVariant.objects.filter(pk=self.variant.pk).update(stock=0)
+        resp = self.client.get(reverse("cart:detail"))
+        self.assertContains(resp, "Bu beden tükendi")

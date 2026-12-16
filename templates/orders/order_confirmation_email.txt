@@ -7,10 +7,10 @@ Durum: {{ order.get_status_display }}
 
 {% for item in order.items.all %}* {{ item.product_title }}{% if item.size %} ({{ item.size }}){% endif %} x {{ item.quantity }}: {{ item.line_total|tl }}
 {% endfor %}
-Ara toplam: {{ order.subtotal|tl }}
-Kargo: {{ order.shipping_cost|tl }}{% if order.cod_fee %}
-Kapıda ödeme farkı: {{ order.cod_fee|tl }}{% endif %}
-Toplam: {{ order.total|tl }}
+{% with b=order.breakdown %}Ara toplam: {{ b.subtotal|tl }}
+Kargo: {% if b.shipping %}{{ b.shipping|tl }}{% else %}Ücretsiz{% endif %}{% if b.extra_fee %}
+Kapıda ödeme farkı: {{ b.extra_fee|tl }}{% endif %}
+Toplam: {{ b.total|tl }}{% endwith %}
 {% if order.awaiting_bank_transfer %}
 Havale / EFT
 {{ bank_info.bank_name }}, {{ bank_info.account_holder }}

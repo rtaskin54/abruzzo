@@ -103,4 +103,18 @@ class CheckoutPageTests(TestCase):
         }, follow=True)
         self.assertEqual(Order.objects.count(), 0)
         self.assertContains(resp, "Siyah Tayt")
-        self.assertContains(resp, "stok yetersiz")
+        self.assertContains(resp, "Stokta 1 adet kaldı")
+
+    def test_cart_that_cannot_be_ordered_goes_back_to_the_cart(self):
+        self.client.force_login(self.user)
+        self._add(3)
+        ProductVariant.objects.filter(pk=self.variant.pk).update(stock=1)
+        resp = self.client.get(reverse("orders:checkout"))
+        self.assertRedirects(resp, reverse("cart:detail"))
+
+    def test_line_no_longer_on_sale_is_reported_on_the_way_back(self):
+        self.client.force_login(self.user)
+        self._add()
+        ProductVariant.objects.filter(pk=self.variant.pk).update(is_active=False)
+        resp = self.client.get(reverse("orders:checkout"), follow=True)
+        self.assertContains(resp, "Siyah Tayt artık satışta değil")

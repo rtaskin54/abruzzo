@@ -23,11 +23,11 @@ class CartTests(TestCase):
         )
         self.request = FakeRequest()
 
-    def test_add_increments_len_and_total(self):
+    def test_add_increments_len_and_quantities(self):
         cart = Cart(self.request)
         cart.add(self.variant, 2)
         self.assertEqual(len(cart), 2)
-        self.assertEqual(cart.total, Decimal("200.00"))
+        self.assertEqual(cart.quantities(), {self.variant.id: 2})
 
     def test_add_clamps_to_stock(self):
         cart = Cart(self.request)
@@ -46,13 +46,27 @@ class CartTests(TestCase):
         cart.remove(self.variant)
         self.assertEqual(len(cart), 0)
 
-    def test_iter_yields_line_rows(self):
+    def test_priced_returns_lines_and_breakdown(self):
         cart = Cart(self.request)
         cart.add(self.variant, 2)
-        rows = list(cart)
-        self.assertEqual(rows[0]["quantity"], 2)
-        self.assertEqual(rows[0]["line_total"], Decimal("200.00"))
-        self.assertEqual(rows[0]["variant"], self.variant)
+        priced = cart.priced()
+        self.assertEqual([(line.variant, line.quantity) for line in priced.lines],
+                         [(self.variant, 2)])
+        self.assertEqual(priced.breakdown.subtotal, Decimal("200.00"))
+
+    def test_priced_drops_lines_no_longer_on_sale_from_the_session(self):
+        cart = Cart(self.request)
+        cart.add(self.variant, 1)
+        other = Product.objects.create(title="Etek", base_price=Decimal("50.00"))
+        gone = ProductVariant.objects.create(product=other, size=self.variant.size, stock=5)
+        cart.add(gone, 1)
+        other.is_active = False
+        other.save()
+        priced = cart.priced()
+        self.assertEqual(priced.removed_titles, ("Etek",))
+        self.assertEqual(cart.quantities(), {self.variant.id: 1})
+        self.assertTrue(self.request.session.modified)
+        self.assertEqual(Cart(self.request).priced().removed, ())  # uyarı bir kez
 
     def test_out_of_stock_variant_not_added(self):
         oos = ProductVariant.objects.create(

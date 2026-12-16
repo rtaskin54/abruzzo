@@ -98,8 +98,7 @@ class CheckoutTests(TestCase):
             "note": "",
         })
         order = Order.objects.get()
-        self.assertEqual(order.cod_fee, Decimal("29.90"))
-        self.assertEqual(order.total, order.subtotal + order.shipping_cost + Decimal("29.90"))
+        self.assertEqual((order.cod_fee, order.total), (Decimal("29.90"), Decimal("279.80")))
 
     def test_insufficient_stock_redirects_with_error(self):
         self.client.force_login(self.user)
@@ -111,4 +110,4 @@ class CheckoutTests(TestCase):
             "note": "",
         }, follow=True)
         self.assertEqual(Order.objects.count(), 0)
-        self.assertContains(resp, "stok yetersiz")
+        self.assertContains(resp, "Stokta 1 adet kaldı")

@@ -1,6 +1,5 @@
 import logging
 from dataclasses import dataclass
-from decimal import Decimal
 
 from django.conf import settings
 from django.contrib import messages
@@ -12,6 +11,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from accounts.models import Address
+from core.pricing import PriceBreakdown
 from cart.cart import Cart
 
 from .emails import send_order_confirmation_email
@@ -20,7 +20,7 @@ from .models import Order
 from .payment_methods import policy_for
 from . import iyzico, status
 from .services import (
-    OutOfStockError,
+    CartNotOrderable,
     PaymentOutcome,
     create_order_from_cart,
     release_abandoned_card_orders,
@@ -36,23 +36,21 @@ CHECKOUT_ORDER_SESSION_KEY = "checkout_order"
 
 @dataclass(frozen=True)
 class PaymentOption:
-    """Ödeme sayfasındaki bir yöntem: radyo değeri, etiket, ek ücret, genel toplam."""
+    """Ödeme sayfasındaki bir yöntem: radyo değeri, etiket, Tutar dökümü, açıklama parçası."""
 
     value: str
     label: str
-    fee: Decimal
-    total: Decimal
+    breakdown: PriceBreakdown
     note_template: str  # yöntemin kısa açıklaması (payment_methods.PaymentPolicy)
 
 
-def payment_options(form, summary):
-    """Formdaki her ödeme yöntemi için ek ücreti ve genel toplamı hesaplar."""
+def payment_options(form, priced):
+    """Formdaki her ödeme yöntemi için sepetin o yöntemle Tutar dökümü."""
     options = []
     for value, label in form.fields["payment_method"].choices:
         policy = policy_for(value)
-        fee = policy.extra_fee
-        options.append(
-            PaymentOption(value, label, fee, summary.total + fee, policy.note_template))
+        options.append(PaymentOption(
+            value, label, priced.breakdown_for(policy.extra_fee), policy.note_template))
     return options
 
 
@@ -104,6 +102,14 @@ def checkout(request):
     if len(cart) == 0:
         messages.info(request, "Sepetiniz boş.")
         return redirect("cart:detail")
+    # priced() önce yarım kalan kart ödemelerinin stoğunu bırakır (cart.signals.before_pricing).
+    priced = cart.priced()
+    if priced.removed or not priced.orderable:
+        # Sepet sayfası neyin değiştiğini gösterir; kalkan satırlar session'dan az önce
+        # silindiği için onların uyarısı buradan gider.
+        for title in priced.removed_titles:
+            messages.warning(request, f"{title} artık satışta değil, sepetinizden çıkarıldı.")
+        return redirect("cart:detail")
     if not Address.objects.filter(user=request.user).exists():
         messages.info(request, "Devam etmek için bir teslimat adresi ekleyin.")
         return redirect(
@@ -113,8 +119,6 @@ def checkout(request):
     if request.method == "POST":
         form = CheckoutForm(request.POST, user=request.user)
         if form.is_valid():
-            # Yarım kalmış kart ödemelerinin rezerve ettiği stok önce serbest kalsın.
-            release_abandoned_card_orders()
             try:
                 order = create_order_from_cart(
                     user=request.user,
@@ -123,14 +127,9 @@ def checkout(request):
                     payment_method=form.cleaned_data["payment_method"],
                     note=form.cleaned_data["note"],
                 )
-            except OutOfStockError as exc:
-                for line in exc.lines:
-                    messages.error(
-                        request,
-                        f"{line.title}: stok yetersiz "
-                        f"(talep {line.requested}, mevcut {line.available}). "
-                        "Lütfen sepetinizi güncelleyin.",
-                    )
+            except CartNotOrderable:
+                messages.warning(
+                    request, "Sepetinizde bir değişiklik oldu. Lütfen sepetinizi kontrol edin.")
                 return redirect("cart:detail")
             return _after_order_created(request, order)
     else:
@@ -142,12 +141,10 @@ def checkout(request):
         initial["address"] = default.pk
         form = CheckoutForm(user=request.user, initial=initial)
 
-    summary = cart.summary
     return render(request, "orders/checkout.html", {
-        "cart": cart,
+        "priced": priced,
         "form": form,
-        "summary": summary,
-        "payment_options": payment_options(form, summary),
+        "payment_options": payment_options(form, priced),
         "selected_method": form["payment_method"].value() or Order.PaymentMethod.HAVALE,
         "selected_address": str(form["address"].value() or ""),
     })

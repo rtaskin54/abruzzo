@@ -7,10 +7,9 @@ from django.test import RequestFactory, TestCase
 from accounts.models import Address
 from cart.cart import Cart
 from catalog.models import Product, ProductVariant, Size
-from core.pricing import shipping_for
 from orders.models import Order
 from orders.services import (
-    OutOfStockError,
+    CartNotOrderable,
     create_order_from_cart,
 )
 
@@ -43,10 +42,6 @@ class ServiceTests(TestCase):
         self.variant = ProductVariant.objects.create(
             product=self.product, size=self.size, stock=5, price=Decimal("200.00")
         )
-
-    def test_shipping_free_over_threshold(self):
-        self.assertEqual(shipping_for(Decimal("750.00")), Decimal("0.00"))
-        self.assertEqual(shipping_for(Decimal("749.99")), Decimal("49.90"))
 
     def test_creates_order_with_snapshots_and_decrements_stock(self):
         cart = make_cart([(self.variant, 2)])
@@ -83,23 +78,39 @@ class ServiceTests(TestCase):
             user=self.user, cart=cart, address=self.address,
             payment_method=Order.PaymentMethod.KAPIDA,
         )
-        self.assertEqual(order.cod_fee, Decimal("29.90"))
         self.assertEqual(
-            order.total, order.subtotal + order.shipping_cost + Decimal("29.90")
+            (order.subtotal, order.shipping_cost, order.cod_fee, order.total),
+            (Decimal("200.00"), Decimal("49.90"), Decimal("29.90"), Decimal("279.80")),
+        )
+
+    def place(self, cart):
+        return create_order_from_cart(
+            user=self.user, cart=cart, address=self.address,
+            payment_method=Order.PaymentMethod.KAPIDA,
         )
 
     def test_insufficient_stock_raises_and_rolls_back(self):
         cart = make_cart([(self.variant, 5)])
         ProductVariant.objects.filter(pk=self.variant.pk).update(stock=1)
-        with self.assertRaises(OutOfStockError) as ctx:
-            create_order_from_cart(
-                user=self.user, cart=cart, address=self.address,
-                payment_method=Order.PaymentMethod.KAPIDA,
-            )
-        self.assertEqual(ctx.exception.lines[0].title, "Elbise")
+        with self.assertRaises(CartNotOrderable):
+            self.place(cart)
         self.assertEqual(Order.objects.count(), 0)
         self.variant.refresh_from_db()
         self.assertEqual(self.variant.stock, 1)  # unchanged
+
+    def test_line_no_longer_on_sale_is_never_ordered(self):
+        other = ProductVariant.objects.create(
+            product=self.product, size=Size.objects.create(name="L"), stock=5)
+        cart = make_cart([(self.variant, 1), (other, 1)])
+        ProductVariant.objects.filter(pk=other.pk).update(is_active=False)
+        with self.assertRaises(CartNotOrderable):
+            self.place(cart)
+        self.assertEqual(Order.objects.count(), 0)
+        self.assertEqual(cart.quantities(), {self.variant.id: 1, other.id: 1})  # session'a dokunmaz
+
+    def test_empty_cart_raises(self):
+        with self.assertRaises(CartNotOrderable):
+            self.place(make_cart([]))
 
     def test_kart_order_waits_for_payment(self):
         cart = make_cart([(self.variant, 1)])
