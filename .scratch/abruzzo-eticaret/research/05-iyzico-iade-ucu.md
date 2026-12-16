@@ -155,3 +155,22 @@ Mevcut istemciyle karşılaştırma: aynı yaklaşım. `_signature_ok(":".join([
 - Sandbox'ta gün sonu zamanlaması; marketplace hesaplarda iadenin etkisi.
 - CF sonucunun (`retrieve`, token ile) günler sonra hâlâ sorgulanabilir olup olmadığı.
 - `reason` değerlerinin büyük harf (doküman) / küçük harf (SDK) kabulü.
+
+---
+
+## 8. Sandbox denemesi (2026-12-16)
+
+Betik: `.scratch/abruzzo-eticaret/sandbox/iade_denemesi.py`. Standart (marketplace olmayan) sandbox hesabı, 3D'siz `/payment/auth`, 2 kalem (600 + kargo 49,90), PR #70'in istemcisi (`cancel_payment`, `refund_transaction`).
+
+| Deneme | Sonuç |
+|---|---|
+| Ödeme (5528 7900 0000 0008) | `itemTransactions` geldi (`itemId` I1/KARGO, `paidPrice` "600.00000000"), `fraudStatus=1` |
+| Aynı gün iptal | Başarılı. `cancelHostReference` sandbox'ta sabit sahte değer (`mock00001iyzihostrfn-02`) |
+| İkinci iptal | `8514` "Bu işlem önceden başlatıldı ve devam etmektedir" |
+| İptalden sonra kalem iadesi / iadeden sonra iptal | `5088` "Ödeme önceden iptal edilmiştir" |
+| Aynı gün kalem başına iade (iki kalem) | İkisi de başarılı: sandbox aynı gün iadeyi kabul ediyor, `10223` dönmüyor. Yanıt imzası (`paymentId:price:currency:conversationId`) ve tutar doğrulaması gerçek yanıtta geçti |
+| Kalanı aşan ikinci iade | `5093` "…iade tutarı … kırılımın tutarından büyük olamaz" |
+| İadesiz test kartı (5406 6700 0000 0009): iptal ve iade | İkisi de `10220` "Ödeme alınamadı" |
+| Marketplace anahtarı standart hesapla | Ödeme `5076` "Standard üye işyeri için subMerchantKey veya subMerchantPrice gönderilemez" |
+
+Denenemeyenler: gün sonundan sonraki iptal reddi (sandbox gün sonunu taklit etmiyor gibi), fraud incelemesindeki (`fraudStatus=0`) ödeme (sandbox'ta oluşturulamıyor), Checkout Form `retrieve` yanıtındaki `itemTransactions` (aynı ödeme kaynağı modeli; burada `/payment/auth` yanıtı görüldü).

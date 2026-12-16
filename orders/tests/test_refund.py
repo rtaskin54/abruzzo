@@ -125,6 +125,25 @@ class KartRefundTests(RefundTestCase):
         self.assertEqual(self.saved(order).status, CANCELLED)
         self.assertEqual(self.stocks(), (5, 3))
 
+    def test_payment_already_cancelled_at_iyzico_completes_the_refund(self):
+        # Örn. önceki iptal zaman aşımına uğradı ama iyzico'da gerçekleşti.
+        order = self.paid_kart()
+        outcome, _, refund, _ = self.refund(
+            order, cancel={"side_effect": rejected(code="5088")})
+        self.assertIs(outcome, True)
+        refund.assert_not_called()
+        self.assertEqual(self.saved(order).status, CANCELLED)
+        self.assertEqual(self.stocks(), (5, 3))
+        self.assertFalse(CardTransaction.objects.filter(order=order, refunded_at=None).exists())
+
+    def test_item_refund_answered_already_cancelled_completes_the_refund(self):
+        order = self.paid_kart()
+        outcome, _, refund, _ = self.refund(order, cancel={"side_effect": rejected(code="8514")},
+                                            refund={"side_effect": rejected(code="5088")})
+        self.assertIs(outcome, True)
+        self.assertEqual(refund.call_count, 1)
+        self.assertEqual(self.saved(order).status, CANCELLED)
+
     def test_unknown_cancel_outcome_changes_nothing_and_does_not_refund(self):
         order = self.paid_kart()
         outcome, _, refund, _ = self.refund(

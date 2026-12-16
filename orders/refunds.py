@@ -16,6 +16,10 @@ from .models import CardTransaction
 
 logger = logging.getLogger(__name__)
 
+# iyzico: "Ödeme önceden iptal edilmiştir". Paranın tamamı zaten döndü: bizim zaman aşımına
+# uğrayan iptalimiz, tüm kalemlerin iadesi ya da iyzico'nun fraud reddi (sandbox, research/05 §8).
+ALREADY_CANCELLED = "5088"
+
 
 class RefundFailed(Exception):
     """iyzico iadeyi yapmadı ya da yarıda kaldı. Mesaj admin'e gösterilir; o ana kadar
@@ -43,6 +47,9 @@ def return_card_payment(order):
             reference = iyzico.cancel_payment(
                 order.iyzico_payment_id, conversation_id=conversation_id)
         except iyzico.IyzicoRejected as exc:
+            if exc.code == ALREADY_CANCELLED:
+                _already_returned(order)
+                return
             logger.info("iyzico iptali reddetti (%s, %s): kalem başına iadeye geçiliyor",
                         order.order_number, exc.code)
         except iyzico.IyzicoError as exc:
@@ -58,12 +65,24 @@ def return_card_payment(order):
         try:
             reference = iyzico.refund_transaction(
                 tx.transaction_id, tx.paid_price, conversation_id=conversation_id)
+        except iyzico.IyzicoRejected as exc:
+            if exc.code == ALREADY_CANCELLED:
+                _already_returned(order)
+                return
+            raise RefundFailed(f"iyzico iadesi yapılamadı (kod {exc.code}): {exc}") from exc
         except iyzico.IyzicoError as exc:
             code = f" (kod {exc.code})" if exc.code else ""
             raise RefundFailed(f"iyzico iadesi yapılamadı{code}: {exc}") from exc
         tx.refunded_at = timezone.now()
         tx.refund_reference = reference
         tx.save(update_fields=["refunded_at", "refund_reference"])
+
+
+def _already_returned(order):
+    """iyzico ödemenin zaten tamamen iade edildiğini söyledi: kalan kalemler iade edilmiş sayılır."""
+    logger.warning("iyzico: %s ödemesi önceden iptal edilmiş; iade tamamlanmış sayılıyor",
+                   order.order_number)
+    order.card_transactions.filter(refunded_at__isnull=True).update(refunded_at=timezone.now())
 
 
 def _transactions(order):
