@@ -20,3 +20,12 @@ Dal `feat/para-iadesi`. Issue yok; kararlar kullanıcıyla mülakatta (`/grillin
 
 - Kapıda bu işin dışında: para teslimatta alındığından kargodan önce iade edilecek para yok; mevcut ödenmemiş iptal akışı aynen kalır.
 - `docs/orders.md` ("There are no refunds", "Known gap") ve `orders/status.py` (`_can_cancel` yorumu, modül docstring'i) iş sırasında güncellenir.
+
+## Araştırmadan sonra verilen kararlar
+
+Araştırma: `.scratch/abruzzo-eticaret/research/05-iyzico-iade-ucu.md`.
+
+- **Kart iadesi iki adımlı.** Önce aynı gün iptal (`/payment/cancel`, ödeme kimliğiyle, tam). iyzico reddederse (gün sonu geçmiş) her sepet kalemi (ürünler + kargo) `/payment/refund` ile kendi işlem kimliğiyle iade edilir. Ödeme kimliğiyle çalışan v2 iade, iyzico'nun EN dokümanı çok kalemli sepette önermediği için kullanılmaz.
+- **Kalem kırılımları saklanır.** Ödeme sonucu uygulanırken `itemTransactions` yeni `CardTransaction` tablosuna yazılır. Bu işten önce ödenmiş siparişlerde iade anında `retrieve` ile çekilir. Kırılımların toplamı sipariş tutarını tutmazsa iade yapılmaz.
+- **Q4'ün yorumu (yarıda kalan iade).** iyzico'da idempotentlik anahtarı yok. Kalem başına iadede bir kalem iade edilip sonraki başarısız olursa sipariş durumu ve stok değişmez, admin hatayı görür. İade edilen kalem ise kayıtlı kalır, çünkü para gerçekten döndü. Yeniden denemede yalnızca kalan kalemler iade edilir.
+- **İptal zaman aşımı.** Sonuç bilinmez: iade yapılmaz, admin'e önce iyzico panelinden bakması söylenir.

@@ -196,3 +196,105 @@ class RetrieveTests(TestCase):
         with mock.patch("orders.iyzico.requests.post", return_value=self._success()) as post:
             iyzico.retrieve("tok-1", conversation_id="AB-1", timeout=(3, 5))
         self.assertEqual(post.call_args.kwargs["timeout"], (3, 5))
+
+
+@override_settings(IYZICO_API_KEY=API_KEY, IYZICO_SECRET_KEY=SECRET, IYZICO_BASE_URL=BASE)
+class ItemTransactionsTests(TestCase):
+    def test_retrieve_reads_item_transactions(self):
+        resp = fake_response({
+            "status": "success", "paymentStatus": "SUCCESS", "paymentId": "39334511",
+            "itemTransactions": [
+                {"itemId": "I7", "paymentTransactionId": "41000001", "paidPrice": 400.0},
+                {"itemId": "KARGO", "paymentTransactionId": "41000002", "paidPrice": 49.9},
+            ],
+        })
+        with mock.patch("orders.iyzico.requests.post", return_value=resp):
+            result = iyzico.retrieve("tok-1", conversation_id="AB-1")
+        self.assertEqual(result.item_transactions, (
+            iyzico.ItemTransaction("I7", "41000001", Decimal("400")),
+            iyzico.ItemTransaction("KARGO", "41000002", Decimal("49.9")),
+        ))
+
+    def test_malformed_item_transactions_are_ignored(self):
+        resp = fake_response({"status": "success", "itemTransactions": [{"itemId": "I7"}]})
+        with mock.patch("orders.iyzico.requests.post", return_value=resp):
+            result = iyzico.retrieve("tok-1", conversation_id="AB-1")
+        self.assertEqual(result.item_transactions, ())
+
+
+@override_settings(IYZICO_API_KEY=API_KEY, IYZICO_SECRET_KEY=SECRET, IYZICO_BASE_URL=BASE)
+class CancelPaymentTests(TestCase):
+    def _call(self, payload):
+        with mock.patch("orders.iyzico.requests.post", return_value=fake_response(payload)) as post:
+            reference = iyzico.cancel_payment("39334511", conversation_id="AB-1")
+        return reference, post
+
+    def test_success_returns_cancel_reference(self):
+        reference, post = self._call({
+            "status": "success", "paymentId": "39334511", "conversationId": "AB-1",
+            "price": 449.9, "currency": "TRY", "cancelHostReference": "mock-cancel-1",
+        })
+        self.assertEqual(reference, "mock-cancel-1")
+        self.assertEqual(post.call_args.args[0], BASE + "/payment/cancel")
+        body = json.loads(post.call_args.kwargs["data"].decode("utf-8"))
+        self.assertEqual(body, {"locale": "tr", "conversationId": "AB-1", "paymentId": "39334511"})
+
+    def test_rejection_raises_rejected_with_code(self):
+        with self.assertRaises(iyzico.IyzicoRejected) as ctx:
+            self._call({"status": "failure", "errorCode": "5086",
+                        "errorMessage": "Ödeme kaydı bulunamadı"})
+        self.assertEqual(ctx.exception.code, "5086")
+
+    def test_response_for_another_payment_is_not_a_success(self):
+        with self.assertRaises(iyzico.IyzicoError) as ctx:
+            self._call({"status": "success", "paymentId": "99999999"})
+        self.assertNotIsInstance(ctx.exception, iyzico.IyzicoRejected)
+
+    def test_timeout_is_not_a_rejection(self):
+        with mock.patch("orders.iyzico.requests.post", side_effect=requests.Timeout):
+            with self.assertRaises(iyzico.IyzicoError) as ctx:
+                iyzico.cancel_payment("39334511", conversation_id="AB-1")
+        self.assertNotIsInstance(ctx.exception, iyzico.IyzicoRejected)
+
+
+@override_settings(IYZICO_API_KEY=API_KEY, IYZICO_SECRET_KEY=SECRET, IYZICO_BASE_URL=BASE)
+class RefundTransactionTests(TestCase):
+    def _success(self, **overrides):
+        data = {
+            "status": "success", "paymentId": "39334511", "paymentTransactionId": "41000002",
+            "price": 49.9, "currency": "TRY", "conversationId": "AB-1",
+            "refundHostReference": "mock-refund-2",
+            # Sıra: paymentId:price:currency:conversationId (research/05 §4).
+            "signature": hmac_hex("39334511:49.9:TRY:AB-1"),
+        }
+        data.update(overrides)
+        return data
+
+    def _call(self, payload):
+        with mock.patch("orders.iyzico.requests.post", return_value=fake_response(payload)) as post:
+            reference = iyzico.refund_transaction(
+                "41000002", Decimal("49.90"), conversation_id="AB-1")
+        return reference, post
+
+    def test_signed_success_returns_refund_reference(self):
+        reference, post = self._call(self._success())
+        self.assertEqual(reference, "mock-refund-2")
+        self.assertEqual(post.call_args.args[0], BASE + "/payment/refund")
+        body = json.loads(post.call_args.kwargs["data"].decode("utf-8"))
+        self.assertEqual(body["paymentTransactionId"], "41000002")
+        self.assertEqual(body["price"], "49.9")
+        self.assertEqual(body["currency"], "TRY")
+
+    def test_invalid_signature_raises(self):
+        with self.assertRaises(iyzico.IyzicoError):
+            self._call(self._success(signature="bozuk"))
+
+    def test_refunded_amount_different_from_requested_raises(self):
+        with self.assertRaises(iyzico.IyzicoError):
+            self._call(self._success(price=10.0, signature=hmac_hex("39334511:10:TRY:AB-1")))
+
+    def test_rejection_raises_rejected_with_code(self):
+        with self.assertRaises(iyzico.IyzicoRejected) as ctx:
+            self._call({"status": "failure", "errorCode": "10237",
+                        "errorMessage": "Debit kart işlemlerinde iade yapılamaz"})
+        self.assertEqual(ctx.exception.code, "10237")

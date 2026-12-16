@@ -1,7 +1,9 @@
 """iyzico Checkout Form için ince istemci (SDK yok).
 
-İki işlem: `initialize` (sipariş -> token + ödeme sayfası URL'si) ve `retrieve`
+Ödeme: `initialize` (sipariş -> token + ödeme sayfası URL'si) ve `retrieve`
 (token -> ödeme sonucu). Ayrıntılar ve doğrulanmış imza sıraları: spike #28.
+Para iadesi: `cancel_payment` (aynı gün, ödeme kimliğiyle, tam) ve `refund_transaction`
+(kalem başına). Kaynaklar: .scratch/abruzzo-eticaret/research/05-iyzico-iade-ucu.md.
 
 - İstek kimlik doğrulaması IYZWSv2: HMAC-SHA256(secret, rnd + path + gövde).
   Gövde imzalanan dizenin AYNISI olarak gönderilir (`data=`, `json=` değil).
@@ -22,6 +24,8 @@ from django.conf import settings
 
 INITIALIZE_PATH = "/payment/iyzipos/checkoutform/initialize/auth/ecom"
 RETRIEVE_PATH = "/payment/iyzipos/checkoutform/auth/ecom/detail"
+CANCEL_PATH = "/payment/cancel"
+REFUND_PATH = "/payment/refund"
 TIMEOUT = (5, 20)  # (bağlanma, okuma) saniye
 # Demo'da TCKN sorulmaz: iyzico'nun kendi örnek kimlik numarası gönderilir.
 SANDBOX_IDENTITY_NUMBER = "74300864791"
@@ -36,10 +40,23 @@ class IyzicoError(Exception):
         super().__init__(message)
 
 
+class IyzicoRejected(IyzicoError):
+    """iyzico isteği aldı ve reddetti (`status: failure`): sonuç kesin, işlem yapılmadı."""
+
+
 @dataclass(frozen=True)
 class CheckoutSession:
     token: str
     payment_page_url: str
+
+
+@dataclass(frozen=True)
+class ItemTransaction:
+    """Ödenmiş bir sepet kaleminin iyzico kırılımı; kalem başına iade bunu ister."""
+
+    item_id: str
+    transaction_id: str
+    paid_price: Decimal
 
 
 @dataclass(frozen=True)
@@ -54,6 +71,7 @@ class PaymentResult:
     basket_id: str = ""
     conversation_id: str = ""
     fraud_status: int | None = None
+    item_transactions: tuple[ItemTransaction, ...] = ()
     error_code: str = ""
     error_message: str = ""
 
@@ -235,6 +253,17 @@ def retrieve(token, *, conversation_id, timeout=TIMEOUT):
         signature_valid = signed is not None and _signature_ok(signed, data["signature"])
     paid_price = data.get("paidPrice")
     fraud = data.get("fraudStatus")
+    try:
+        item_transactions = tuple(
+            ItemTransaction(
+                item_id=str(tx["itemId"]),
+                transaction_id=str(tx["paymentTransactionId"]),
+                paid_price=Decimal(str(tx["paidPrice"])),
+            )
+            for tx in data.get("itemTransactions") or ()
+        )
+    except (KeyError, TypeError, ArithmeticError, ValueError):
+        item_transactions = ()
     return PaymentResult(
         status=status,
         payment_status=payment_status,
@@ -244,6 +273,60 @@ def retrieve(token, *, conversation_id, timeout=TIMEOUT):
         basket_id=str(data.get("basketId", "") or ""),
         conversation_id=str(data.get("conversationId", "") or ""),
         fraud_status=int(fraud) if fraud is not None else None,
+        item_transactions=item_transactions,
         error_code=str(data.get("errorCode", "") or ""),
         error_message=str(data.get("errorMessage", "") or ""),
     )
+
+
+def _rejected(data):
+    return IyzicoRejected(
+        data.get("errorMessage") or "iyzico isteği reddetti",
+        code=str(data.get("errorCode", "") or ""),
+    )
+
+
+def cancel_payment(payment_id, *, conversation_id):
+    """Ödemeyi iptal eder: tutarın tamamı, yalnızca ödemenin yapıldığı gün (gün sonundan
+    önce). Başarıda iyzico'nun iptal referansını (cancelHostReference) döner.
+
+    iyzico reddederse IyzicoRejected (ör. gün sonu geçmiş: iade gerekir), ulaşılamazsa
+    IyzicoError fırlatır; ikincisinde sonuç bilinmez. İptal yanıtı imzasızdır: başarı,
+    `status` ve geri dönen ödeme kimliğiyle kabul edilir.
+    """
+    data = _post(CANCEL_PATH, {
+        "locale": "tr", "conversationId": conversation_id, "paymentId": payment_id,
+    })
+    if data.get("status") != "success":
+        raise _rejected(data)
+    if str(data.get("paymentId", "")) != str(payment_id):
+        raise IyzicoError("iyzico iptal yanıtı başka bir ödemeye ait")
+    return str(data.get("cancelHostReference") or data.get("hostReference") or "")
+
+
+def refund_transaction(transaction_id, price, *, conversation_id):
+    """Bir sepet kaleminin (paymentTransactionId) `price` tutarını iade eder. Başarıda
+    iyzico'nun iade referansını (refundHostReference) döner.
+
+    iyzico reddederse IyzicoRejected, ulaşılamazsa ya da yanıt imzası/tutarı tutmazsa
+    IyzicoError fırlatır. İmza: paymentId:price:currency:conversationId.
+    """
+    data = _post(REFUND_PATH, {
+        "locale": "tr", "conversationId": conversation_id,
+        "paymentTransactionId": transaction_id, "price": amount(price), "currency": "TRY",
+    })
+    if data.get("status") != "success":
+        raise _rejected(data)
+    try:
+        refunded = amount(data.get("price"))
+        signed = ":".join([
+            str(data.get("paymentId", "")), refunded,
+            str(data.get("currency", "")), str(data.get("conversationId", "")),
+        ])
+    except (ArithmeticError, ValueError, TypeError):
+        signed = refunded = None
+    if signed is None or not _signature_ok(signed, data.get("signature")):
+        raise IyzicoError("iyzico iade yanıtının imzası geçersiz")
+    if refunded != amount(price):
+        raise IyzicoError(f"iyzico {refunded} iade etti, {amount(price)} istendi")
+    return str(data.get("refundHostReference") or data.get("hostReference") or "")

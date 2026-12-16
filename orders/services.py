@@ -9,7 +9,7 @@ from django.utils import timezone
 from catalog.models import ProductVariant
 from cart.pricing import price_cart
 
-from . import iyzico, status
+from . import iyzico, refunds, status
 from .models import Order, OrderItem
 from .payment_methods import policy_for
 
@@ -125,6 +125,8 @@ def apply_payment_result(order, result):
             return PaymentOutcome.UNVERIFIED
         locked.iyzico_payment_id = result.payment_id
         locked.save(update_fields=["iyzico_payment_id", "updated_at"])
+        # Gün sonundan sonraki iade kalem başına yapılır: kırılımlar şimdiden saklanır.
+        refunds.record_transactions(locked, result.item_transactions)
         if result.fraud_status == 1:
             status.confirm_payment(locked)
             return PaymentOutcome.CONFIRMED

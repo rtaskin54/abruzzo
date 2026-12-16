@@ -5,9 +5,16 @@ Durum yalnızca ileri gider; Teslim edildi ve İptal son durumdur:
   Ödeme bekleniyor --confirm_payment--> Onaylandı --ship--> Kargoda --deliver--> Teslim edildi
   Ödeme bekleniyor --cancel--> İptal              (stok iade)
   Onaylandı, ödenmemiş (Kapıda) --cancel--> İptal (stok iade)
+  Parası alınmış Onaylandı ya da Ödeme bekleniyor (fraud incelemesi) --refund--> İptal
+                                                   (stok iade + para iadesi, refunded_at)
+
+Para iadesi tamdır (kargo dahil). Kart'ta orders/refunds.py iyzico'dan geri verir;
+Havale'de admin parayı bankadan gönderir, burada yalnızca kaydedilir.
 
 Her fiil siparişi satır kilidiyle yeniden okur, geçiş izinliyse uygular ve True döner;
 izinli değilse hiçbir şey yapmaz ve False döner (hata yükseltmez, iki kez çağrılabilir).
+Tek istisna `refund`: iyzico iadeyi yapmazsa durum ve stok değişmez, o ana kadar iade
+edilen kalemler kaydedilir ve refunds.RefundFailed yükselir.
 Verilen nesnenin status ve paid_at alanları sonuca göre güncellenir.
 Order.status'u bu modülün dışında kimse yazmaz (başlangıç durumu hariç:
 payment_methods.PaymentPolicy.initial_status).
@@ -21,6 +28,7 @@ from django.utils import timezone
 
 from catalog.models import ProductVariant
 
+from . import refunds
 from .models import Order
 
 Status = Order.Status
@@ -40,8 +48,14 @@ def _can_confirm_payment(order):
 
 
 def _can_cancel(order):
-    # Ödenmiş sipariş iptal edilemez: para iadesi yok (Kart iadesi elle, kapsam dışı).
+    # Parası alınmış sipariş yalnızca para iadesiyle (refund) iptal edilir.
     return order.status in (Status.PENDING, Status.CONFIRMED) and not _money_taken(order)
+
+
+def _can_refund(order):
+    # Kargodan önce: fraud incelemesindeki Kart (PENDING + ödeme kimliği) ya da ödenmiş
+    # Onaylandı. Kapıda'da para teslimatta alınır; kargodan önce iade edilecek para yok.
+    return order.status in (Status.PENDING, Status.CONFIRMED) and _money_taken(order)
 
 
 def _can_ship(order):
@@ -63,6 +77,13 @@ def _cancel(order):
             ProductVariant.objects.filter(pk=item.variant_id).update(
                 stock=F("stock") + item.quantity)
     order.status = Status.CANCELLED
+
+
+def _refund(order):
+    if order.payment_policy.pays_online:
+        refunds.return_card_payment(order)  # RefundFailed: perform geri kalanı atlar
+    _cancel(order)
+    order.refunded_at = timezone.now()
 
 
 def _ship(order):
@@ -88,6 +109,7 @@ ACTIONS = (
     Action("ship", "Kargoya verildi", _can_ship, _ship),
     Action("deliver", "Teslim edildi", _can_deliver, _deliver),
     Action("cancel", "İptal et (stok iade edilir)", _can_cancel, _cancel),
+    Action("refund", "İptal et ve parayı iade et", _can_refund, _refund),
 )
 _BY_NAME = {action.name: action for action in ACTIONS}
 
@@ -102,16 +124,31 @@ def available_actions(order):
     return [action for action in ACTIONS if action.allowed(order)]
 
 
-@transaction.atomic
+_SAVED_FIELDS = ("status", "paid_at", "refunded_at", "iyzico_cancel_reference")
+
+
 def perform(name, order):
-    """`name` geçişini uygular; uyguladıysa True. Fiillerin ortak gövdesi."""
+    """`name` geçişini uygular; uyguladıysa True. Fiillerin ortak gövdesi.
+
+    refunds.RefundFailed'de siparişe dokunulmaz ama işlem geri alınmaz: iyzico'nun
+    o ana kadar iade ettiği kalemlerin kaydı kalır. Hata kilit bırakıldıktan sonra yükselir.
+    """
     action = _BY_NAME[name]
-    locked = Order.objects.select_for_update().get(pk=order.pk)
-    done = action.allowed(locked)
-    if done:
-        action.apply(locked)
-        locked.save(update_fields=["status", "paid_at", "updated_at"])
-    order.status, order.paid_at = locked.status, locked.paid_at
+    failure = None
+    with transaction.atomic():
+        locked = Order.objects.select_for_update().get(pk=order.pk)
+        done = action.allowed(locked)
+        if done:
+            try:
+                action.apply(locked)
+            except refunds.RefundFailed as exc:
+                done, failure = False, exc
+            else:
+                locked.save(update_fields=[*_SAVED_FIELDS, "updated_at"])
+    for field in _SAVED_FIELDS:
+        setattr(order, field, getattr(locked, field))
+    if failure is not None:
+        raise failure
     return done
 
 
@@ -123,6 +160,12 @@ def confirm_payment(order):
 def cancel(order):
     """Ödeme bekleniyor ya da ödenmemiş Onaylandı -> İptal; stok en fazla bir kez iade."""
     return perform("cancel", order)
+
+
+def refund(order):
+    """Parası alınmış sipariş -> İptal; para tamamen iade edilir, stok döner, refunded_at
+    yazılır. iyzico iadeyi yapmazsa refunds.RefundFailed (sipariş değişmez)."""
+    return perform("refund", order)
 
 
 def ship(order):

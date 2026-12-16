@@ -1,0 +1,87 @@
+"""Kart ödemesinin tam iadesi (iyzico). Yalnızca orders/status.py'nin `refund` geçişi çağırır.
+
+Önce aynı gün iptal denenir: ödeme kimliğiyle, tek çağrı, tutarın tamamı. iyzico reddederse
+(gün sonu geçmiş) her sepet kalemi (ürünler + kargo) kendi işlem kimliğiyle ayrı ayrı
+iade edilir. iyzico'da idempotentlik anahtarı yok: iade edilen her kalem hemen
+`CardTransaction.refunded_at` ile kaydedilir ve yarıda kalan iade yeniden denendiğinde
+yalnızca kalan kalemler iade edilir. Kaynaklar: .scratch/abruzzo-eticaret/research/05-iyzico-iade-ucu.md.
+"""
+import logging
+from decimal import Decimal
+
+from django.utils import timezone
+
+from . import iyzico
+from .models import CardTransaction
+
+logger = logging.getLogger(__name__)
+
+
+class RefundFailed(Exception):
+    """iyzico iadeyi yapmadı ya da yarıda kaldı. Mesaj admin'e gösterilir; o ana kadar
+    iade edilen kalemler kayıtlıdır, sipariş durumu ve stok değişmez."""
+
+
+def record_transactions(order, item_transactions):
+    """retrieve sonucundaki kalem kırılımlarını saklar (zaten saklıysa dokunmaz)."""
+    for tx in item_transactions:
+        CardTransaction.objects.get_or_create(
+            order=order, transaction_id=tx.transaction_id,
+            defaults={"item_id": tx.item_id, "paid_price": tx.paid_price},
+        )
+
+
+def return_card_payment(order):
+    """Kilitli Kart siparişinin parasını iyzico'dan tamamen geri verir; olmazsa RefundFailed.
+
+    Başarıda iptal yolunda `order.iyzico_cancel_reference` doldurulur (kaydetmek
+    çağıranın işi); kalem başına iadeler CardTransaction'a hemen yazılır.
+    """
+    conversation_id = order.order_number
+    if not order.card_transactions.filter(refunded_at__isnull=False).exists():
+        try:
+            reference = iyzico.cancel_payment(
+                order.iyzico_payment_id, conversation_id=conversation_id)
+        except iyzico.IyzicoRejected as exc:
+            logger.info("iyzico iptali reddetti (%s, %s): kalem başına iadeye geçiliyor",
+                        order.order_number, exc.code)
+        except iyzico.IyzicoError as exc:
+            raise RefundFailed(
+                f"iyzico'dan iptal sonucu alınamadı ({exc}). Tekrar denemeden önce "
+                "iyzico panelinden ödemenin durumuna bakın.") from exc
+        else:
+            order.iyzico_cancel_reference = reference
+            order.card_transactions.update(refunded_at=timezone.now(), refund_reference=reference)
+            return
+
+    for tx in _transactions(order).filter(refunded_at__isnull=True):
+        try:
+            reference = iyzico.refund_transaction(
+                tx.transaction_id, tx.paid_price, conversation_id=conversation_id)
+        except iyzico.IyzicoError as exc:
+            code = f" (kod {exc.code})" if exc.code else ""
+            raise RefundFailed(f"iyzico iadesi yapılamadı{code}: {exc}") from exc
+        tx.refunded_at = timezone.now()
+        tx.refund_reference = reference
+        tx.save(update_fields=["refunded_at", "refund_reference"])
+
+
+def _transactions(order):
+    """Siparişin saklı kalem kırılımları. Saklı değilse (bu iş öncesi ödenen siparişler)
+    iyzico'dan token'la yeniden sorgulanıp saklanır."""
+    if not order.card_transactions.exists():
+        try:
+            result = iyzico.retrieve(order.iyzico_token, conversation_id=order.order_number)
+        except iyzico.IyzicoError as exc:
+            raise RefundFailed(f"iyzico'dan ödeme kalemleri alınamadı: {exc}") from exc
+        if (not result.succeeded or result.payment_id != order.iyzico_payment_id
+                or not result.item_transactions):
+            raise RefundFailed("iyzico'dan ödeme kalemleri alınamadı; iadeyi iyzico "
+                               "panelinden yapın.")
+        record_transactions(order, result.item_transactions)
+    transactions = order.card_transactions.order_by("pk")
+    paid = sum((tx.paid_price for tx in transactions), Decimal("0"))
+    if paid != order.total:
+        raise RefundFailed(f"iyzico kalemlerinin toplamı ({paid}) sipariş tutarını "
+                           f"({order.total}) tutmuyor; iadeyi iyzico panelinden yapın.")
+    return transactions

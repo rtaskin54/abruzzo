@@ -3,6 +3,7 @@
 İzinli geçişler:
   Ödeme bekleniyor -> Onaylandı (confirm_payment) | İptal (cancel, stok iade)
   Onaylandı (ödenmemiş) -> İptal (cancel, stok iade)
+  Parası alınmış Onaylandı / fraud incelemesi -> İptal (refund; test_refund.py)
   Onaylandı -> Kargoda (ship) -> Teslim edildi (deliver)
 Teslim edildi ve İptal son durumdur.
 """
@@ -193,7 +194,7 @@ class AvailableActionsTests(OrderStatusTestCase):
         havale = self.havale()
         self.assertEqual(self.names(havale), ["confirm_payment", "cancel"])
         status.confirm_payment(havale)
-        self.assertEqual(self.names(havale), ["ship"])
+        self.assertEqual(self.names(havale), ["ship", "refund"])
         status.ship(havale)
         self.assertEqual(self.names(havale), ["deliver"])
         status.deliver(havale)
@@ -202,8 +203,9 @@ class AvailableActionsTests(OrderStatusTestCase):
     def test_unpaid_kart_order_can_only_be_cancelled(self):
         self.assertEqual(self.names(self.kart()), ["cancel"])
 
-    def test_kart_order_in_fraud_review_can_only_be_confirmed(self):
-        self.assertEqual(self.names(self.kart(payment_id="39334511")), ["confirm_payment"])
+    def test_kart_order_in_fraud_review_is_confirmed_or_refunded(self):
+        self.assertEqual(
+            self.names(self.kart(payment_id="39334511")), ["confirm_payment", "refund"])
 
     def test_unpaid_kapida_order_ships_or_cancels(self):
         self.assertEqual(self.names(self.kapida()), ["ship", "cancel"])

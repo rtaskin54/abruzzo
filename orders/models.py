@@ -63,6 +63,12 @@ class Order(models.Model):
     iyzico_token = models.CharField("iyzico token", max_length=64, blank=True, db_index=True)
     iyzico_payment_id = models.CharField("iyzico ödeme kimliği", max_length=64, blank=True)
     paid_at = models.DateTimeField("Ödeme zamanı", null=True, blank=True)
+    # --- para iadesi (orders/status.py: refund) ---
+    refunded_at = models.DateTimeField("İade zamanı", null=True, blank=True)
+    # Kart aynı gün iptal edildiyse iyzico'nun iptal referansı; kalem başına iadenin
+    # referansları CardTransaction'da.
+    iyzico_cancel_reference = models.CharField(
+        "iyzico iptal referansı", max_length=64, blank=True)
     # Tembel temizliğin bu siparişi son sorguladığı an. Sonuçlanmayan sipariş sıranın
     # sonuna geçer, yenilerin önünü tıkamaz (services.release_abandoned_card_orders).
     payment_checked_at = models.DateTimeField(
@@ -148,3 +154,33 @@ class OrderItem(models.Model):
 
     def __str__(self):
         return f"{self.product_title} × {self.quantity}"
+
+
+class CardTransaction(models.Model):
+    """Ödenmiş Kart siparişinin bir sepet kalemi için iyzico kırılımı (itemTransactions).
+
+    Gün sonundan sonra iade kalem başına yapılır (orders/refunds.py); `refunded_at`
+    yarıda kalan bir iadenin kaldığı yerden sürmesini sağlar.
+    """
+
+    order = models.ForeignKey(
+        Order, verbose_name="Sipariş", related_name="card_transactions",
+        on_delete=models.CASCADE,
+    )
+    # iyzico'ya gönderilen sepet kalemi kimliği: "I<OrderItem.pk>" ya da "KARGO".
+    item_id = models.CharField("Sepet kalemi", max_length=32)
+    transaction_id = models.CharField("iyzico işlem kimliği", max_length=64)
+    paid_price = models.DecimalField("Ödenen", max_digits=10, decimal_places=2)
+    refunded_at = models.DateTimeField("İade zamanı", null=True, blank=True)
+    refund_reference = models.CharField("iyzico iade referansı", max_length=64, blank=True)
+
+    class Meta:
+        verbose_name = "Kart işlemi"
+        verbose_name_plural = "Kart işlemleri"
+        constraints = [
+            models.UniqueConstraint(fields=["order", "transaction_id"],
+                                    name="unique_card_transaction_per_order"),
+        ]
+
+    def __str__(self):
+        return f"{self.item_id} ({self.transaction_id})"
