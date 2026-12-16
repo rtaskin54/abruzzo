@@ -1,0 +1,14 @@
+{% extends "admin/change_form.html" %}
+{% comment %}Sipariş durumu geçişleri (orders/status.py). Yalnızca izinli olanlar gösterilir;
+düğme formdaki diğer değişiklikleri de kaydeder, ardından geçişi uygular.{% endcomment %}
+{% block submit_buttons_bottom %}
+  {% if status_actions %}
+    <div class="submit-row">
+      <span>Sipariş durumu:</span>
+      {% for action in status_actions %}
+        <input type="submit" name="{{ status_button_prefix }}{{ action.name }}" value="{{ action.label }}">
+      {% endfor %}
+    </div>
+  {% endif %}
+  {{ block.super }}
+{% endblock %}
