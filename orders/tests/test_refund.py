@@ -144,6 +144,17 @@ class KartRefundTests(RefundTestCase):
         self.assertEqual(refund.call_count, 1)
         self.assertEqual(self.saved(order).status, CANCELLED)
 
+    def test_unknown_item_refund_outcome_tells_admin_to_check_the_panel(self):
+        order = self.paid_kart()
+        outcome, _, _, _ = self.refund(order, cancel={"side_effect": rejected()}, refund={
+            "side_effect": ["r-ref-1", iyzico.IyzicoError("iyzico'ya ulaşılamadı: ReadTimeout")]})
+        self.assertIsInstance(outcome, RefundFailed)
+        self.assertEqual(str(outcome), (
+            "KARGO kalemi için iyzico'dan iade sonucu alınamadı (iyzico'ya ulaşılamadı: "
+            "ReadTimeout). Tekrar denemeden önce iyzico panelinden ödemenin durumuna bakın."))
+        self.assertEqual(self.saved(order).status, CONFIRMED)
+        self.assertEqual(self.transactions(order), [("41000001", "r-ref-1"), ("41000002", "")])
+
     def test_unknown_cancel_outcome_changes_nothing_and_does_not_refund(self):
         order = self.paid_kart()
         outcome, _, refund, _ = self.refund(

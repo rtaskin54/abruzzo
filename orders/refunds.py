@@ -19,6 +19,8 @@ logger = logging.getLogger(__name__)
 # iyzico: "Ödeme önceden iptal edilmiştir". Paranın tamamı zaten döndü: bizim zaman aşımına
 # uğrayan iptalimiz, tüm kalemlerin iadesi ya da iyzico'nun fraud reddi (sandbox, research/05 §8).
 ALREADY_CANCELLED = "5088"
+# iyzico'ya ulaşılamadı ya da yanıt doğrulanamadı: para dönmüş de olabilir, dönmemiş de.
+CHECK_PANEL = "Tekrar denemeden önce iyzico panelinden ödemenin durumuna bakın."
 
 
 class RefundFailed(Exception):
@@ -53,9 +55,7 @@ def return_card_payment(order):
             logger.info("iyzico iptali reddetti (%s, %s): kalem başına iadeye geçiliyor",
                         order.order_number, exc.code)
         except iyzico.IyzicoError as exc:
-            raise RefundFailed(
-                f"iyzico'dan iptal sonucu alınamadı ({exc}). Tekrar denemeden önce "
-                "iyzico panelinden ödemenin durumuna bakın.") from exc
+            raise RefundFailed(f"iyzico'dan iptal sonucu alınamadı ({exc}). {CHECK_PANEL}") from exc
         else:
             order.iyzico_cancel_reference = reference
             order.card_transactions.update(refunded_at=timezone.now(), refund_reference=reference)
@@ -71,8 +71,11 @@ def return_card_payment(order):
                 return
             raise RefundFailed(f"iyzico iadesi yapılamadı (kod {exc.code}): {exc}") from exc
         except iyzico.IyzicoError as exc:
-            code = f" (kod {exc.code})" if exc.code else ""
-            raise RefundFailed(f"iyzico iadesi yapılamadı{code}: {exc}") from exc
+            # Zaman aşımı, imza ya da tutar tutmuyor: kalem iade edilmiş sayılmaz, ama
+            # yeniden deneme iyzico'da reddedilebilir (5093: kalan tutar aşıldı).
+            raise RefundFailed(
+                f"{tx.item_id} kalemi için iyzico'dan iade sonucu alınamadı ({exc}). "
+                f"{CHECK_PANEL}") from exc
         tx.refunded_at = timezone.now()
         tx.refund_reference = reference
         tx.save(update_fields=["refunded_at", "refund_reference"])
