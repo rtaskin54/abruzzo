@@ -84,3 +84,5 @@ Server-rendered templates in `templates/` (base + pages + partials). Tailwind v4
 ## Planning docs
 
 `docs/superpowers/` holds specs and implementation plans (`specs/`, `plans/`) for each phase — read the relevant plan before extending a feature it covers.
+
+When a grilling settles work that has no issue, write its decisions (numbered, as asked and answered) to `docs/superpowers/specs/<date>-<branch-name>.md` (branch `refactor/sepet-fiyati` → `2026-12-16-sepet-fiyati.md`) and commit it on the branch before implementing. `/code-review` finds the spec by branch name; a spec left in `$TEMP` is lost after the session.
