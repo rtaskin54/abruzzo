@@ -1,6 +1,8 @@
 """iyzico sandbox'ında iptal/iade denemesi (PR #70). DB'ye dokunmaz; yalnızca sandbox'a gider.
 
-Çalıştırma: DEBUG=True PYTHONUTF8=1 venv/Scripts/python.exe manage.py shell < .scratch/abruzzo-eticaret/sandbox/iade_denemesi.py
+Çalıştırma (depo kökünde; IYZICO_* .env'de):
+  DEBUG=True PYTHONUTF8=1 venv/Scripts/python.exe manage.py shell -c \
+    "exec(open('.scratch/abruzzo-eticaret/sandbox/iade_denemesi.py', encoding='utf-8').read())"
 Ödemeler iyzico'nun herkese açık test kartlarıyla, 3D'siz `/payment/auth` ile açılır
 (Checkout Form tarayıcı ister); iptal/iade istemcisi PR'daki kodun aynısıdır.
 """
@@ -84,5 +86,3 @@ if pid:
     if txs:
         attempt("C kalem iadesi (iadesiz kart)",
                 lambda: iyzico.refund_transaction(txs[0][1], txs[0][2], conversation_id=conv))
-
-
