@@ -7,6 +7,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
+from orders.admin import STATUS_BUTTON_PREFIX
 from orders.models import Order
 
 from .test_card_payment import CardOrderMixin
@@ -49,7 +50,7 @@ class AdminStatusTests(CardOrderMixin, TestCase):
                     value = item_form[name].value()
                     data[item_form.add_prefix(name)] = "" if value is None else value
         data.update(fields)
-        data[f"_status_{button}"] = "x"
+        data[f"{STATUS_BUTTON_PREFIX}{button}"] = "x"
         return self.client.post(self.change_url, data, follow=True)
 
     def test_status_cannot_be_edited_directly(self):
@@ -58,9 +59,12 @@ class AdminStatusTests(CardOrderMixin, TestCase):
 
     def test_page_offers_only_allowed_transitions(self):
         resp = self.client.get(self.change_url)
-        self.assertContains(resp, 'name="_status_cancel"')
-        self.assertNotContains(resp, 'name="_status_ship"')
-        self.assertNotContains(resp, 'name="_status_confirm_payment"')  # kart, ödeme kimliği yok
+
+        def button(name):
+            return f'name="{STATUS_BUTTON_PREFIX}{name}"'
+        self.assertContains(resp, button("cancel"))
+        self.assertNotContains(resp, button("ship"))
+        self.assertNotContains(resp, button("confirm_payment"))  # kart, ödeme kimliği yok
 
     def test_button_saves_the_form_then_applies_the_transition(self):
         resp = self.press("cancel", note="müşteri vazgeçti")

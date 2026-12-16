@@ -23,7 +23,7 @@ from catalog.models import ProductVariant
 
 from .models import Order
 
-S = Order.Status
+Status = Order.Status
 
 
 def _money_taken(order):
@@ -33,7 +33,7 @@ def _money_taken(order):
 
 
 def _can_confirm_payment(order):
-    if order.status != S.PENDING:
+    if order.status != Status.PENDING:
         return False
     # Çevrimiçi ödemede para ancak sağlayıcının ödeme kimliğiyle alınmış sayılır.
     return not order.payment_policy.pays_online or bool(order.iyzico_payment_id)
@@ -41,19 +41,19 @@ def _can_confirm_payment(order):
 
 def _can_cancel(order):
     # Ödenmiş sipariş iptal edilemez: para iadesi yok (Kart iadesi elle, kapsam dışı).
-    return order.status in (S.PENDING, S.CONFIRMED) and not _money_taken(order)
+    return order.status in (Status.PENDING, Status.CONFIRMED) and not _money_taken(order)
 
 
 def _can_ship(order):
-    return order.status == S.CONFIRMED
+    return order.status == Status.CONFIRMED
 
 
 def _can_deliver(order):
-    return order.status == S.SHIPPED
+    return order.status == Status.SHIPPED
 
 
 def _confirm_payment(order):
-    order.status = S.CONFIRMED
+    order.status = Status.CONFIRMED
     order.paid_at = timezone.now()
 
 
@@ -62,15 +62,15 @@ def _cancel(order):
         if item.variant_id:
             ProductVariant.objects.filter(pk=item.variant_id).update(
                 stock=F("stock") + item.quantity)
-    order.status = S.CANCELLED
+    order.status = Status.CANCELLED
 
 
 def _ship(order):
-    order.status = S.SHIPPED
+    order.status = Status.SHIPPED
 
 
 def _deliver(order):
-    order.status = S.DELIVERED
+    order.status = Status.DELIVERED
     if order.paid_at is None:  # Kapıda: para teslimatta alınır
         order.paid_at = timezone.now()
 
@@ -92,6 +92,11 @@ ACTIONS = (
 _BY_NAME = {action.name: action for action in ACTIONS}
 
 
+def action_named(name):
+    """ACTIONS'taki geçiş; bilinmeyen ad için None."""
+    return _BY_NAME.get(name)
+
+
 def available_actions(order):
     """Siparişin şu anki durumunda izinli geçişler (Action listesi, ACTIONS sırasıyla)."""
     return [action for action in ACTIONS if action.allowed(order)]
@@ -102,13 +107,12 @@ def perform(name, order):
     """`name` geçişini uygular; uyguladıysa True. Fiillerin ortak gövdesi."""
     action = _BY_NAME[name]
     locked = Order.objects.select_for_update().get(pk=order.pk)
-    if not action.allowed(locked):
-        order.status, order.paid_at = locked.status, locked.paid_at
-        return False
-    action.apply(locked)
-    locked.save(update_fields=["status", "paid_at", "updated_at"])
+    done = action.allowed(locked)
+    if done:
+        action.apply(locked)
+        locked.save(update_fields=["status", "paid_at", "updated_at"])
     order.status, order.paid_at = locked.status, locked.paid_at
-    return True
+    return done
 
 
 def confirm_payment(order):

@@ -59,6 +59,14 @@ class OrderAdmin(admin.ModelAdmin):
     date_hierarchy = "created_at"
     actions = [_bulk_action(action) for action in status.ACTIONS]
 
+    def save_model(self, request, obj, form, change):
+        if not change:
+            return super().save_model(request, obj, form, change)
+        # Yalnızca formda değişen alanlar yazılır: salt okunur durum ve ödeme alanları,
+        # sayfa açıkken bir geçiş (ör. iyzico callback'i) onları değiştirdiyse ezilmez.
+        if form.changed_data:
+            obj.save(update_fields=[*form.changed_data, "updated_at"])
+
     def render_change_form(self, request, context, add=False, change=False, form_url="", obj=None):
         context["status_actions"] = status.available_actions(obj) if obj else []
         context["status_button_prefix"] = STATUS_BUTTON_PREFIX
@@ -70,13 +78,13 @@ class OrderAdmin(admin.ModelAdmin):
              if key.startswith(STATUS_BUTTON_PREFIX)),
             None,
         )
-        if name not in {action.name for action in status.ACTIONS}:
+        action = status.action_named(name) if name else None
+        if action is None:
             return super().response_change(request, obj)
-        label = next(action.label for action in status.ACTIONS if action.name == name)
-        if status.perform(name, obj):
-            self.message_user(request, f"{obj}: {label}.")
+        if status.perform(action.name, obj):
+            self.message_user(request, f"{obj}: {action.label}.")
         else:
             self.message_user(
-                request, f"{obj}: şu anki durumunda bu işlem yapılamaz ({label}).",
+                request, f"{obj}: şu anki durumunda bu işlem yapılamaz ({action.label}).",
                 messages.WARNING)
         return HttpResponseRedirect(request.path)
