@@ -2,7 +2,7 @@
 {# Sipariş özeti: onay ve detay sayfaları ortak kullanır. Bağlam: order, bank_info. #}
 <dl class="grid grid-cols-2 gap-y-2 text-sm">
   <dt class="text-muted">Sipariş no</dt><dd>{{ order.order_number }}</dd>
-  <dt class="text-muted">Durum</dt><dd>{{ order.get_status_display }}{% if order.refunded_at %} · Ücret iade edildi ({{ order.refunded_at|date:"j F Y" }}){% endif %}</dd>
+  <dt class="text-muted">Durum</dt><dd>{{ order.get_status_display }}{% if order.refunded_at %} · {% include "orders/_refund_note.html" %}{% endif %}</dd>
   <dt class="text-muted">Ödeme</dt><dd>{{ order.get_payment_method_display }}</dd>
   <dt class="text-muted">Teslimat</dt><dd>{{ order.full_name }}, {{ order.district }} / {{ order.city }}</dd>
 </dl>

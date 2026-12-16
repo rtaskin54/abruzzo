@@ -30,21 +30,23 @@ class CardTransactionInline(admin.TabularInline):
 STATUS_BUTTON_PREFIX = "_status_"
 
 
+def _perform(modeladmin, request, action, order):
+    """Geçişi uygular; True (yapıldı), False (bu durumda yapılamaz) ya da None (iade
+    başarısız: neden admin'e hata olarak gösterildi)."""
+    try:
+        return status.perform(action.name, order)
+    except RefundFailed as exc:
+        modeladmin.message_user(request, f"{order}: {exc}", messages.ERROR)
+        return None
+
+
 def _bulk_action(action):
     """status.ACTIONS'taki bir geçiş için liste sayfası toplu eylemi."""
 
     def run(modeladmin, request, queryset):
-        done = skipped = 0
-        for order in queryset:
-            try:
-                performed = status.perform(action.name, order)
-            except RefundFailed as exc:
-                modeladmin.message_user(request, f"{order}: {exc}", messages.ERROR)
-                continue
-            if performed:
-                done += 1
-            else:
-                skipped += 1
+        outcomes = [_perform(modeladmin, request, action, order) for order in queryset]
+        done, skipped, failed = (outcomes.count(True), outcomes.count(False),
+                                 outcomes.count(None))
         if done:
             modeladmin.message_user(request, f"{action.label}: {done} sipariş.")
         if skipped:
@@ -54,6 +56,10 @@ def _bulk_action(action):
                 "yapılamaz.",
                 messages.WARNING,
             )
+        if failed:
+            modeladmin.message_user(
+                request, f"{action.label}: {failed} sipariş yapılamadı, nedeni yukarıda.",
+                messages.ERROR)
 
     run.__name__ = f"status_{action.name}"
     return admin.action(description=f"Seçili siparişler: {action.label}")(run)
@@ -101,14 +107,10 @@ class OrderAdmin(admin.ModelAdmin):
         action = status.action_named(name) if name else None
         if action is None:
             return super().response_change(request, obj)
-        try:
-            performed = status.perform(action.name, obj)
-        except RefundFailed as exc:
-            self.message_user(request, f"{obj}: {exc}", messages.ERROR)
-            return HttpResponseRedirect(request.path)
+        performed = _perform(self, request, action, obj)
         if performed:
             self.message_user(request, f"{obj}: {action.label}.")
-        else:
+        elif performed is False:
             self.message_user(
                 request, f"{obj}: şu anki durumunda bu işlem yapılamaz ({action.label}).",
                 messages.WARNING)
