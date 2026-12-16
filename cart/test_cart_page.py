@@ -82,3 +82,9 @@ class CartPageTests(TestCase):
         self.assertContains(resp, "Sepetiniz boş")
         resp = self.client.get(reverse("cart:detail"))
         self.assertNotContains(resp, "artık satışta değil")
+
+    def test_sold_out_line_says_so(self):
+        self._add(2)
+        ProductVariant.objects.filter(pk=self.variant.pk).update(stock=0)
+        resp = self.client.get(reverse("cart:detail"))
+        self.assertContains(resp, "Bu beden tükendi")

@@ -194,3 +194,13 @@ class CleanupTriggerTests(CardOrderMixin, TestCase):
         new_order = Order.objects.exclude(pk=self.order.pk).get()
         self.assertEqual(new_order.items.get().quantity, 3)
         self.assertEqual(self.stock(), 0)
+
+    def test_checkout_page_counts_stock_released_by_abandoned_order(self):
+        # Ödeme sayfası (GET) sepeti hesaplamadan önce temizliği çalıştırır; yoksa yarım
+        # siparişin tuttuğu stok yetmiyor sayılır ve Alıcı sepete geri gönderilir.
+        self.client.post(reverse("cart:add"), {"variant_id": self.variant.id, "quantity": 3})
+        ProductVariant.objects.filter(pk=self.variant.pk).update(stock=1)
+        with mock.patch("orders.iyzico.retrieve", return_value=declined()):
+            resp = self.client.get(reverse("orders:checkout"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(self.stock(), 3)

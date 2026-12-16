@@ -25,7 +25,7 @@
                 <a href="{{ row.product.get_absolute_url }}" class="line-clamp-2 leading-snug">{{ row.product.title }}</a>
                 {% if row.variant.size %}<p class="mt-1 text-xs text-muted">Beden: {{ row.variant.size.name }}</p>{% endif %}
                 <p class="mt-1 text-xs text-muted">{{ row.unit_price|tl }}</p>
-                {% if row.short %}<p class="mt-1 text-xs text-accent">Stokta {{ row.available }} adet kaldı. Adedi azaltın.</p>{% endif %}
+                {% if row.short %}<p class="mt-1 text-xs text-accent">{% if row.available %}Stokta {{ row.available }} adet kaldı. Adedi azaltın.{% else %}Bu beden tükendi. Sepetten kaldırın.{% endif %}</p>{% endif %}
               </div>
               <p class="shrink-0 font-medium">{{ row.line_total|tl }}</p>
             </div>
@@ -64,7 +64,7 @@
         <a href="{% url 'orders:checkout' %}" class="btn mt-5 w-full">Ödemeye geç</a>
       {% else %}
         <button type="button" class="btn mt-5 w-full opacity-50" disabled>Ödemeye geç</button>
-        <p class="mt-2 text-xs text-ink-2">Stoğu yetmeyen ürünlerin adedini azaltın.</p>
+        <p class="mt-2 text-xs text-ink-2">Stoğu yetmeyen ürünleri düzeltin.</p>
       {% endif %}
       <a href="{% url 'catalog:product_list' %}" class="mt-3 block text-center text-xs text-muted underline underline-offset-4">Alışverişe devam et</a>
     </aside>
