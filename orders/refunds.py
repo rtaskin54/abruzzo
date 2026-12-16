@@ -65,7 +65,7 @@ def return_card_payment(order):
             order.card_transactions.update(refunded_at=timezone.now(), refund_reference=reference)
             return
 
-    for tx in _transactions(order).filter(refunded_at__isnull=True):
+    for tx in _verified_transactions(order).filter(refunded_at__isnull=True):
         try:
             reference = iyzico.refund_transaction(
                 tx.transaction_id, tx.paid_price, conversation_id=conversation_id)
@@ -106,7 +106,7 @@ def _save_cancel_reference(order, reference):
     Order.objects.filter(pk=order.pk).update(iyzico_cancel_reference=reference)
 
 
-def _transactions(order):
+def _verified_transactions(order):
     """Siparişin saklı kalem kırılımları. Saklı değilse (bu iş öncesi ödenen siparişler)
     iyzico'dan token'la yeniden sorgulanıp saklanır."""
     if not order.card_transactions.exists():

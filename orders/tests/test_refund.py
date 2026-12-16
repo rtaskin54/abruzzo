@@ -319,6 +319,8 @@ class AdminRefundTests(CardOrderMixin, TestCase):
             }, follow=True)
         self.assertTrue(any(m.startswith(f"{self.order}: iyzico'dan iptal sonucu alınamadı")
                             for m in self.messages(resp)))
+        self.assertIn("İptal et ve parayı iade et: 1 sipariş yapılamadı, nedeni yukarıda.",
+                      self.messages(resp))
 
 
 @override_settings(BASIC_AUTH_PASSWORD="")
